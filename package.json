@@ -79,7 +79,7 @@
     "@eslint/eslintrc": "^3.0.0",
     "@eslint/js": "~10.0.1",
     "@jest/globals": "^30.3.0",
-    "@next/eslint-plugin-next": "16.4.6",
+    "@next/eslint-plugin-next": "16.5.0",
     "@nx/esbuild": "24.1.0",
     "@nx/eslint": "24.1.0",
     "@nx/eslint-plugin": "24.1.0",

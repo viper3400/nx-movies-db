@@ -2,6 +2,9 @@
   "search": {
     "search": "Suche",
     "result_count": "Ergebnisse",
+    "export_csv": "CSV exportieren",
+    "exporting_csv": "Exportiere…",
+    "export_failed": "Filme konnten nicht exportiert werden",
     "placeholder": "Titel, Untertitel oder Regal eingeben",
     "suggestionsLoadingLabel": "Sammlung wird durchsucht…",
     "suggestionsEmptyLabel": "Keine passenden Filme",

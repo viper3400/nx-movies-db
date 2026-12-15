@@ -16,10 +16,16 @@ jest.mock("@heroui/react", () => {
     Button: ({
       children,
       onPress,
+      isIconOnly: _isIconOnly,
+      size: _size,
+      variant: _variant,
       ...props
     }: {
       children: React.ReactNode;
       onPress?: () => void;
+      isIconOnly?: boolean;
+      size?: string;
+      variant?: string;
     }) => (
       <button type="button" onClick={onPress} {...props}>
         {children}

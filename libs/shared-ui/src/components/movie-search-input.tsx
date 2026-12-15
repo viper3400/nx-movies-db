@@ -34,6 +34,12 @@ export interface MovieSearchInputProps {
   onSuggestionSelect?: (suggestion: MovieSearchSuggestion) => void;
   autocompleteEnabled?: boolean;
   onAutocompleteEnabledChange?: (enabled: boolean) => void;
+  resultAction?: {
+    label: string;
+    loadingLabel: string;
+    isLoading: boolean;
+    onPress: () => void;
+  };
 }
 
 export const MovieSearchInput: React.FC<MovieSearchInputProps> = ({
@@ -50,6 +56,7 @@ export const MovieSearchInput: React.FC<MovieSearchInputProps> = ({
   onSuggestionSelect,
   autocompleteEnabled = true,
   onAutocompleteEnabledChange,
+  resultAction,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isSuggestionsDismissed, setIsSuggestionsDismissed] = useState(false);
@@ -117,7 +124,29 @@ export const MovieSearchInput: React.FC<MovieSearchInputProps> = ({
 
   return (
     <TextField className="relative w-full" isInvalid={invalidSearch} name="movie-search" type="text">
-      <Label>{`${langResources.searchLabel} (${langResources.resultCountLabel}: ${totalMoviesCount})`}</Label>
+      <div className="flex items-center gap-1">
+        <Label>
+          {`${langResources.searchLabel} (${langResources.resultCountLabel}: ${totalMoviesCount}${resultAction ? "" : ")"}`}
+        </Label>
+        {resultAction && (
+          <span className="inline-flex items-baseline gap-1">
+            <span aria-hidden="true">,</span>
+            <a
+              href="#"
+              aria-disabled={resultAction.isLoading}
+              onClick={(event) => {
+                event.preventDefault();
+                if (!resultAction.isLoading) resultAction.onPress();
+              }}
+              className={`text-sm underline ${resultAction.isLoading ? "pointer-events-none opacity-60" : ""}`}
+              data-testid="movie-search-export"
+            >
+              {resultAction.isLoading ? resultAction.loadingLabel : resultAction.label}
+            </a>
+            <span aria-hidden="true">)</span>
+          </span>
+        )}
+      </div>
       <InputGroup
         className="inline-flex w-full min-h-12 items-center"
         variant="secondary"

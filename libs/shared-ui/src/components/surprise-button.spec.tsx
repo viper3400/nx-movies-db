@@ -9,24 +9,24 @@ import { SurpriseButton } from "./surprise-button";
 jest.mock("@heroui/react", () => {
   const Tooltip = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
   Tooltip.Trigger = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
-    Tooltip.Content = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
+  Tooltip.Content = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
 
-    return {
-      Tooltip,
-      Button: ({
-        children,
-        onPress,
-        isIconOnly: _isIconOnly,
-        size: _size,
-        variant: _variant,
-        ...props
-      }: {
-        children: React.ReactNode;
-        onPress?: () => void;
-        isIconOnly?: boolean;
-        size?: string;
-        variant?: string;
-      }) => (
+  return {
+    Tooltip,
+    Button: ({
+      children,
+      onPress,
+      isIconOnly: _isIconOnly,
+      size: _size,
+      variant: _variant,
+      ...props
+    }: {
+      children: React.ReactNode;
+      onPress?: () => void;
+      isIconOnly?: boolean;
+      size?: string;
+      variant?: string;
+    }) => (
       <button type="button" onClick={onPress} {...props}>
         {children}
       </button>

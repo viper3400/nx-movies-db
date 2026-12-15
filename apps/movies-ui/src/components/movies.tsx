@@ -39,6 +39,10 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
     handleSearchSubmit,
     handleSuggestionSelect,
     handleRandomSearchRequest,
+    handleExport,
+    exporting,
+    exportFailed,
+    hasSearchResults,
     loading,
     searchResult,
     isDefaultFilter,
@@ -78,10 +82,21 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
             onSuggestionSelect={handleSuggestionSelect}
             autocompleteEnabled={autocompleteEnabled}
             onAutocompleteEnabledChange={setAutocompleteEnabled}
+            resultAction={hasSearchResults ? {
+              label: t("search.export_csv"),
+              loadingLabel: t("search.exporting_csv"),
+              isLoading: exporting,
+              onPress: () => void handleExport(),
+            } : undefined}
             mediaTypes={availableMediaTypes ?? []}
             genres={availableGenres ?? []}
           />
         </div>
+        {exportFailed && (
+          <p className="pb-2 text-sm text-danger" role="alert">
+            {t("search.export_failed")}
+          </p>
+        )}
       </div>
 
       <div ref={resultsContainerRef} className="bg-background/95 -mx-2 px-2 min-h-0 flex-1 overflow-y-auto pt-4">

@@ -3,6 +3,7 @@ import { getMovieSuggestions, getMovies, MovieSuggestion } from "../app/services
 import { Movie, moviesSearchInitialFilters } from "../interfaces";
 import { DeleteMode, MovieSearchFilters } from "@nx-movies-db/shared-ui";
 import { PressEvent } from "@heroui/react";
+import { downloadMoviesCsv, moviesToCsv } from "../lib/movies-csv";
 
 interface UseMovieSearchProps {
   session: { userName: string };
@@ -25,6 +26,12 @@ type SearchState = {
   searchText: string;
   recentRandomMovieIds: string[];
   autocompleteEnabled: boolean;
+};
+
+type LastSearch = {
+  query: string;
+  filters: MovieSearchFilters;
+  random: boolean;
 };
 
 export const mergeRecentRandomMovieIds = (currentIds: string[], newIds: string[], limit = RECENT_RANDOM_HISTORY_LIMIT) =>
@@ -91,6 +98,8 @@ export function useMovieSearch({
   const { filters, searchText, recentRandomMovieIds, autocompleteEnabled } = searchState;
   const [searchResult, setSearchResult] = useState<Movie[]>();
   const [loading, setLoading] = useState<boolean>(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const [isDefaultFilter, setIsDefaultFilter] = useState<boolean>(true);
   const [totalMoviesCount, setTotalMoviesCount] = useState<number>(0);
   const [suggestions, setSuggestions] = useState<MovieSuggestion[] | undefined>();
@@ -100,6 +109,7 @@ export function useMovieSearch({
   const nextPageRef = useRef<number>(1);
   const loadingRef = useRef(false);
   const randomSearchRef = useRef(false);
+  const lastSearchRef = useRef<LastSearch | null>(null);
 
   const [currentPage, setCurrentPage] = useState<number | null>(null);
   const [nextPage, setNextPage] = useState<number>(1);
@@ -194,6 +204,51 @@ export function useMovieSearch({
     await executeSearch(0, "");
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      const lastSearch = lastSearchRef.current;
+      if (!lastSearch || lastSearch.random) return;
+      const exportFilters = lastSearch.filters;
+      const mediaTypes = getNameFromId(exportFilters.filterForMediaTypes, availableMediaTypes);
+      const genres = getNameFromId(exportFilters.filterForGenres, availableGenres);
+      const batchSize = 100;
+      const exportedMovies: Movie[] = [];
+      let offset = 0;
+      let totalCount = 0;
+
+      do {
+        const data = await getMovies(
+          lastSearch.query,
+          exportFilters.deleteMode,
+          exportFilters.tvSeriesMode,
+          exportFilters.filterForFavorites,
+          exportFilters.filterForWatchAgain,
+          false,
+          mediaTypes,
+          genres,
+          [],
+          session.userName,
+          batchSize,
+          offset,
+        );
+        const page = data?.videos?.videos ?? [];
+        totalCount = data?.videos?.requestMeta?.totalCount ?? 0;
+        exportedMovies.push(...page);
+        if (page.length === 0) break;
+        offset += page.length;
+      } while (offset < totalCount);
+
+      downloadMoviesCsv(moviesToCsv(exportedMovies));
+    } catch (error) {
+      console.error("Movie CSV export failed", error);
+      setExportFailed(true);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   // Pagination trigger
   const handleNextPageTrigger: () => void = () => {
     // Only allow loading the next page in sequence, and only if a search has been performed
@@ -222,6 +277,17 @@ export function useMovieSearch({
     setLoading(true);
     try {
       const query = customSearchText ?? searchText;
+      if (page === 0) {
+        lastSearchRef.current = {
+          query: query.trim(),
+          filters: {
+            ...filters,
+            filterForMediaTypes: [...filters.filterForMediaTypes],
+            filterForGenres: [...filters.filterForGenres],
+          },
+          random: randomSearchRef.current,
+        };
+      }
 
       const deleteModeForRequest: DeleteMode =
         randomSearchRef.current && filters.randomExcludeDeleted
@@ -298,6 +364,10 @@ export function useMovieSearch({
     handleSearchSubmit,
     handleSuggestionSelect,
     handleRandomSearchRequest,
+    handleExport,
+    exporting,
+    exportFailed,
+    hasSearchResults: searchResult !== undefined && Boolean(lastSearchRef.current) && !lastSearchRef.current?.random,
     clearSearchResult,
     handleNextPageTrigger,
   };

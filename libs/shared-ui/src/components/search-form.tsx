@@ -25,6 +25,12 @@ interface SearchFormProps {
   onSuggestionSelect?: (suggestion: MovieSearchSuggestion) => void;
   autocompleteEnabled: boolean;
   onAutocompleteEnabledChange: (enabled: boolean) => void;
+  resultAction?: {
+    label: string;
+    loadingLabel: string;
+    isLoading: boolean;
+    onPress: () => void;
+  };
 }
 
 export const SearchForm: React.FC<SearchFormProps> = ({
@@ -47,6 +53,7 @@ export const SearchForm: React.FC<SearchFormProps> = ({
   onSuggestionSelect,
   autocompleteEnabled,
   onAutocompleteEnabledChange,
+  resultAction,
 }) => {
   return (
     <form onSubmit={handleSearchSubmit}>
@@ -69,6 +76,7 @@ export const SearchForm: React.FC<SearchFormProps> = ({
           onSuggestionSelect={onSuggestionSelect}
           autocompleteEnabled={autocompleteEnabled}
           onAutocompleteEnabledChange={onAutocompleteEnabledChange}
+          resultAction={resultAction}
         />
         <div className="flex items-end gap-2 self-end md:pb-1">
           <div className="flex items-end">

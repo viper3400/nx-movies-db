@@ -42,6 +42,29 @@ const langResources = {
 };
 
 describe("MovieSearchInput autocomplete", () => {
+  it("renders and invokes the optional export action beside the result count", () => {
+    const onPress = jest.fn();
+    render(<MovieSearchInput
+      searchText=""
+      onSearchTextChange={jest.fn()}
+      invalidSearch={false}
+      onClearSearch={jest.fn()}
+      totalMoviesCount={3}
+      langResources={langResources}
+      resultAction={{
+        label: "Export CSV",
+        loadingLabel: "Exporting…",
+        isLoading: false,
+        onPress,
+      }}
+    />);
+
+    const exportLink = screen.getByRole("link", { name: "Export CSV" });
+    expect(exportLink.parentElement?.parentElement).toHaveTextContent("Search (Results: 3, Export CSV)");
+    fireEvent.click(exportLink);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it("supports keyboard selection with accessible options", () => {
     const onSuggestionSelect = jest.fn();
     render(<MovieSearchInput

@@ -60,7 +60,8 @@ describe("MovieSearchInput autocomplete", () => {
     />);
 
     const exportLink = screen.getByRole("link", { name: "Export CSV" });
-    expect(exportLink.parentElement?.parentElement).toHaveTextContent("Search (Results: 3, Export CSV)");
+    expect(exportLink.parentElement?.parentElement).toHaveTextContent("Search (Results: 3,Export CSV)");
+    expect(exportLink.parentElement).toHaveClass("gap-1");
     fireEvent.click(exportLink);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

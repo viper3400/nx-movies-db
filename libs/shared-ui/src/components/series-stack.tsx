@@ -110,11 +110,14 @@ export const SeriesStack = ({
         <div
           className="grid transition-[grid-template-rows] duration-300 ease-in-out"
           style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
-          aria-hidden={!isExpanded}
-          inert={!isExpanded}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className={`space-y-4 pt-4 transition-opacity duration-300 ${isExpanded ? "opacity-100" : "opacity-0"}`} data-testid="series-stack-seasons">
+            <div
+              className={`space-y-4 pt-4 transition-opacity duration-300 ${isExpanded ? "opacity-100" : "opacity-0"}`}
+              data-testid="series-stack-seasons"
+              aria-hidden={!isExpanded}
+              inert={!isExpanded}
+            >
               {seasons.slice(1).map((season, index) => (
                 <div
                   key={season.id}

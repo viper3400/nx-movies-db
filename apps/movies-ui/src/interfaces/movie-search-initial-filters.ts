@@ -8,4 +8,5 @@ export const moviesSearchInitialFilters: MovieSearchFilters = {
   filterForMediaTypes: [],
   filterForGenres: [],
   randomExcludeDeleted: true,
+  stackTvSeasons: true,
 };

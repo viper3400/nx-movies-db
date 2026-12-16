@@ -23,6 +23,7 @@ export const Default: Story = {
       tvSeriesMode: "INCLUDE_TVSERIES",
       deleteMode: "EXCLUDE_DELETED",
       randomExcludeDeleted: true,
+      stackTvSeasons: true,
     } as MovieSearchFilters,
     isDefaultFilter: false,
     langResources: {

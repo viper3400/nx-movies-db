@@ -1,12 +1,15 @@
-import { UserFlagsDTO } from "../interfaces";
+import { Movie, UserFlagsDTO } from "../interfaces";
 import { MovieCard, MovieCardLangResources } from "./movie-card";
-import { Movie } from "../interfaces";
+import { SeriesStack } from "./series-stack";
 
+export type MovieCardDeckItem =
+  | { type: "movie"; movie: Movie }
+  | { type: "series"; movies: Movie[] };
 
-// Define the props for the MovieCard component
 export interface MovieCardDeckProps {
-  movies: Movie[];
+  items: MovieCardDeckItem[];
   imageBaseUrl: string;
+  getImageUrl?: (movie: Movie) => string;
   posterImageBaseUrl?: string;
   getDetailsUrl?: (movie: Movie) => string | undefined;
   loadSeenDatesForMovie: (movieId: string) => Promise<string[]>;
@@ -18,8 +21,9 @@ export interface MovieCardDeckProps {
 }
 
 export const MovieCardDeck = ({
-  movies,
+  items,
   imageBaseUrl,
+  getImageUrl,
   posterImageBaseUrl,
   getDetailsUrl,
   loadSeenDatesForMovie,
@@ -27,30 +31,48 @@ export const MovieCardDeck = ({
   updateFlagsForMovie,
   setUserSeenDateForMovie,
   deleteUserSeenDateForMovie,
-  movieCardLangResources }: MovieCardDeckProps) => {
-
+  movieCardLangResources,
+}: MovieCardDeckProps) => {
   return (
     <div className="space-y-4">
-      {
-        movies.map(
-          (movie: Movie) => (
-            <MovieCard
-              key={movie.id}
-              movie={movie}
-              bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${movie.id}` : undefined}
-              loadUserFlagsForMovie={loadUserFlagsForMovie}
-              imageUrl={imageBaseUrl + "/" + movie.id}
-              detailsUrl={getDetailsUrl?.(movie)}
-              showDetailsButton
-              showMarkAsSeenButtons
+      {items.map((item) => {
+        if (item.type === "series") {
+          return (
+            <SeriesStack
+              key={`series-${item.movies.map(({ id }) => id).join("-")}`}
+              movies={item.movies}
+              imageBaseUrl={imageBaseUrl}
+              getImageUrl={getImageUrl}
+              posterImageBaseUrl={posterImageBaseUrl}
+              getDetailsUrl={getDetailsUrl}
               loadSeenDatesForMovie={loadSeenDatesForMovie}
+              loadUserFlagsForMovie={loadUserFlagsForMovie}
               updateFlagsForMovie={updateFlagsForMovie}
               setUserSeenDateForMovie={setUserSeenDateForMovie}
               deleteUserSeenDateForMovie={deleteUserSeenDateForMovie}
-              langResources={movieCardLangResources}
+              movieCardLangResources={movieCardLangResources}
             />
-          )
-        )}
+          );
+        }
+        const { movie } = item;
+        return (
+          <MovieCard
+            key={movie.id}
+            movie={movie}
+            bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${movie.id}` : undefined}
+            loadUserFlagsForMovie={loadUserFlagsForMovie}
+            imageUrl={getImageUrl?.(movie) ?? `${imageBaseUrl}/${movie.id}`}
+            detailsUrl={getDetailsUrl?.(movie)}
+            showDetailsButton
+            showMarkAsSeenButtons
+            loadSeenDatesForMovie={loadSeenDatesForMovie}
+            updateFlagsForMovie={updateFlagsForMovie}
+            setUserSeenDateForMovie={setUserSeenDateForMovie}
+            deleteUserSeenDateForMovie={deleteUserSeenDateForMovie}
+            langResources={movieCardLangResources}
+          />
+        );
+      })}
     </div>
   );
 };

@@ -23,6 +23,7 @@
     "moviesFilterLabel": "Filtereinstellungen",
     "favoriteMoviesFilterLabel": "Lieblingsfilme",
     "watchagainMoviesFilterLabel": "Nochmal sehen",
+    "stackTvSeasonsLabel": "TV-Staffeln als Stapel anzeigen",
     "randomExcludeDeletedLabel": "Zufallssuche exklusive gelöschte",
     "randomMoviesFilterLabel": "Zufällig",
     "mediaTypeFilterLabel": "Filtereinstellung für Medientyp",
@@ -36,7 +37,9 @@
     "not_seen": "noch nicht gesehen",
     "times_seen": "x gesehen",
     "rating": "Bewertung",
-    "edit_label": "Bearbeiten"
+    "edit_label": "Bearbeiten",
+    "expand_seasons": "Staffel {{position}} von {{count}} anzeigen",
+    "collapse_seasons": "Staffeln ausblenden"
   },
   "choose_date_modal": {
     "dialog_title": "Datum auswählen",

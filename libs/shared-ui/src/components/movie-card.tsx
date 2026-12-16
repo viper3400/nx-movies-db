@@ -2,6 +2,7 @@ import { Button, Card, Chip, ScrollShadow, Separator } from "@heroui/react";
 import Image from "next/image";
 import { Movie, UserFlagsDTO } from "../interfaces";
 import { useEffect, useState } from "react";
+import type { Ref } from "react";
 import { UserFlagButton } from "./user-flag-button";
 import { EyeOutlined } from "../icons/eye-outlined";
 import { DatePickerModal } from "./datepicker-modal";
@@ -32,6 +33,13 @@ export interface MovieCardProps {
   onAllSeenDatesDeleted?: (movieId: string) => void;
   langResources: MovieCardLangResources;
   stretchToFill?: boolean;
+  seriesStackControl?: {
+    seasonPosition: number;
+    seasonCount: number;
+    isExpanded: boolean;
+    onToggle: () => void;
+    buttonRef?: Ref<HTMLButtonElement>;
+  };
 }
 export const MovieCard = ({
   movie,
@@ -49,6 +57,7 @@ export const MovieCard = ({
   onAllSeenDatesDeleted,
   langResources,
   stretchToFill = false,
+  seriesStackControl,
 }: MovieCardProps) => {
 
   const [seenDates, setSeenDates] = useState<string[]>([]);
@@ -153,6 +162,41 @@ export const MovieCard = ({
               <Chip className="bg-accent">
                 <TvNextOutlined />
               </Chip>
+            )}
+            {seriesStackControl && (
+              <Button
+                isIconOnly={false}
+                size="sm"
+                variant="outline"
+                aria-pressed={seriesStackControl.isExpanded}
+                aria-label={t(
+                  seriesStackControl.isExpanded
+                    ? "movie_card.collapse_seasons"
+                    : "movie_card.expand_seasons",
+                  {
+                    position: seriesStackControl.seasonPosition,
+                    count: seriesStackControl.seasonCount,
+                  },
+                )}
+                data-testid="series-stack-toggle"
+                onPress={seriesStackControl.onToggle}
+                ref={seriesStackControl.buttonRef}
+                className={`h-9 min-w-9 gap-1 px-2 ${
+                  seriesStackControl.isExpanded
+                    ? "border-default-400 bg-default-200 text-foreground dark:bg-default-700"
+                    : "border-accent bg-accent text-accent-foreground"
+                }`}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+                  <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+                </svg>
+                <span>
+                  {seriesStackControl.isExpanded
+                    ? `${seriesStackControl.seasonPosition}/${seriesStackControl.seasonCount}`
+                    : seriesStackControl.seasonCount}
+                </span>
+              </Button>
             )}
             <span className="relative inline-flex">
               <Chip color="default" size="lg">

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { MovieCardDeck, ResultsStatusIndicator, SearchForm } from "@nx-movies-db/shared-ui";
 import { MoviesDbSession } from "../interfaces";
 import PageEndObserver from "./page-end-observer";
+import { groupTvSeasons } from "./group-tv-seasons";
 import { useTranslation } from "react-i18next";
 import {
   useAppBasePath,
@@ -103,7 +104,7 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
         <div>
           {searchResult && imageBaseUrl && (
             <MovieCardDeck
-              movies={searchResult}
+              items={groupTvSeasons(searchResult, filters.stackTvSeasons)}
               loadUserFlagsForMovie={loadUserFlagsForMovie}
               imageBaseUrl={imageBaseUrl}
               posterImageBaseUrl={posterImageBaseUrl}

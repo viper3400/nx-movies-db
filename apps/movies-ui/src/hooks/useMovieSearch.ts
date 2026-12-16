@@ -65,7 +65,8 @@ export function useMovieSearch({
     a.filterForWatchAgain === b.filterForWatchAgain &&
     sameSet(a.filterForMediaTypes, b.filterForMediaTypes) &&
     sameSet(a.filterForGenres, b.filterForGenres) &&
-    a.randomExcludeDeleted === b.randomExcludeDeleted;
+    a.randomExcludeDeleted === b.randomExcludeDeleted &&
+    a.stackTvSeasons === b.stackTvSeasons;
 
   const normalizeFilters = (f: MovieSearchFilters): MovieSearchFilters => ({
     ...f,

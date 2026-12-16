@@ -23,6 +23,7 @@
     "moviesFilterLabel": "Filter Settings",
     "favoriteMoviesFilterLabel": "Favorite Movies",
     "watchagainMoviesFilterLabel": "Watch Again",
+    "stackTvSeasonsLabel": "Stack TV season cards",
     "randomExcludeDeletedLabel": "Random search excludes deleted",
     "randomMoviesFilterLabel": "Random",
     "mediaTypeFilterLabel": "Filter Settings for Media Type",
@@ -36,7 +37,9 @@
     "not_seen": "not seen",
     "times_seen": "times seen",
     "rating": "Rating",
-    "edit_label": "Edit"
+    "edit_label": "Edit",
+    "expand_seasons": "Show season {{position}} of {{count}}",
+    "collapse_seasons": "Hide seasons"
   },
   "choose_date_modal": {
     "dialog_title": "Choose Date",

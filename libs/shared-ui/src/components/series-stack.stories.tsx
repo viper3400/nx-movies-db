@@ -43,8 +43,10 @@ export const Default: Story = {
     const stack = canvas.getByTestId("series-stack");
     await expect(within(stack).getByText("Season 1")).toBeVisible();
     await expect(within(stack).queryByText("Season 2")).not.toBeInTheDocument();
-    await userEvent.click(stack);
+    await userEvent.click(within(stack).getByTestId("series-stack-toggle"));
     await expect(canvas.getByTestId("series-stack-seasons")).toBeVisible();
     await expect(within(canvas.getByTestId("series-stack-seasons")).getByText("Season 2")).toBeVisible();
+    await userEvent.click(within(stack).getByTestId("series-stack-toggle"));
+    await expect(canvas.getByTestId("series-stack-seasons")).not.toBeVisible();
   },
 };

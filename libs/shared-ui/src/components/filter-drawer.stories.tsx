@@ -26,6 +26,7 @@ const defaultFilters: MovieSearchFilters = {
   filterForMediaTypes: [],
   filterForGenres: [],
   randomExcludeDeleted: true,
+  stackTvSeasons: true,
 };
 
 const nonDefaultFilters: MovieSearchFilters = {
@@ -36,6 +37,7 @@ const nonDefaultFilters: MovieSearchFilters = {
   filterForMediaTypes: ["1", "5"],
   filterForGenres: ["1", "3"],
   randomExcludeDeleted: false,
+  stackTvSeasons: true,
 };
 
 const meta: Meta<typeof FilterDrawer> = {

@@ -8,4 +8,5 @@ export interface MovieSearchFilters {
   filterForMediaTypes: string[];
   filterForGenres: string[];
   randomExcludeDeleted: boolean;
+  stackTvSeasons: boolean;
 }

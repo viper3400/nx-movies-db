@@ -1,4 +1,4 @@
-import { Accordion, Button, Checkbox, CheckboxGroup, Drawer, Radio, RadioGroup, Switch, Tooltip } from "@heroui/react";
+import { Accordion, Button, Checkbox, CheckboxGroup, Drawer, Radio, RadioGroup, Switch } from "@heroui/react";
 import { Tune } from "../icons";
 import { useState } from "react";
 import { t } from "i18next";
@@ -46,6 +46,7 @@ export function FilterDrawer(
   const updateMediaTypes = createLocalUpdater("filterForMediaTypes");
   const updateGenres = createLocalUpdater("filterForGenres");
   const updateRandomExcludeDeleted = createLocalUpdater("randomExcludeDeleted");
+  const updateStackTvSeasons = createLocalUpdater("stackTvSeasons");
   const updateTvSeriesMode = (value: string) =>
     setLocal(prev => ({
       ...prev,
@@ -277,17 +278,9 @@ export function FilterDrawer(
                         <Accordion.Heading>
                           <Accordion.Trigger data-testid="deleted-movies-filter-accordion-trigger">
                             <div className="flex flex-1 flex-col text-left">
-                              <Tooltip delay={0}>
-                                <button
-                                  type="button"
-                                  className="inline-flex cursor-help bg-transparent p-0 text-inherit"
-                                >
-                                  <span>{t("search.deletedMoviesFilterLabel")}</span>
-                                </button>
-                                <Tooltip.Content>
-                                  {t("search.deletedMoviesFilterTooltip")}
-                                </Tooltip.Content>
-                              </Tooltip>
+                              <span title={t("search.deletedMoviesFilterTooltip")}>
+                                {t("search.deletedMoviesFilterLabel")}
+                              </span>
                               <span className="text-sm text-default-500">
                                 {`${t(
                                   local.deleteMode === "EXCLUDE_DELETED"
@@ -352,6 +345,19 @@ export function FilterDrawer(
                         </Accordion.Panel>
                       </Accordion.Item>
                     </Accordion>
+                    <div className="mt-4 border-t border-default pt-4">
+                      <Switch
+                        isSelected={local.stackTvSeasons}
+                        onChange={updateStackTvSeasons}
+                      >
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                          {t("search.stackTvSeasonsLabel")}
+                        </Switch.Content>
+                      </Switch>
+                    </div>
                   </Drawer.Body>
                   <Drawer.Footer>
                     <Button variant="danger-soft" onPress={close}>

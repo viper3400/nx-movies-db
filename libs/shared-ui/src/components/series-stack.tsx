@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Movie, UserFlagsDTO } from "../interfaces";
 import { MovieCard, MovieCardLangResources } from "./movie-card";
 
@@ -30,12 +30,30 @@ export const SeriesStack = ({
   movieCardLangResources,
 }: SeriesStackProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const stackToggleRef = useRef<HTMLButtonElement>(null);
+  const restoreStackToggleFocus = useRef(false);
   const seasons = [...movies].sort((a, b) =>
     (a.subtitle ?? "").localeCompare(b.subtitle ?? "", undefined, { numeric: true }),
   );
   const firstSeason = seasons[0];
 
-  const renderMovieCard = (movie: Movie) => (
+  useEffect(() => {
+    if (!isExpanded && restoreStackToggleFocus.current) {
+      stackToggleRef.current?.focus();
+      restoreStackToggleFocus.current = false;
+    }
+  }, [isExpanded]);
+
+  const toggleStack = () => {
+    if (isExpanded) {
+      restoreStackToggleFocus.current = true;
+      setIsExpanded(false);
+      return;
+    }
+    setIsExpanded(true);
+  };
+
+  const renderMovieCard = (movie: Movie, seasonPosition: number) => (
     <MovieCard
       key={movie.id}
       movie={movie}
@@ -50,6 +68,13 @@ export const SeriesStack = ({
       setUserSeenDateForMovie={setUserSeenDateForMovie}
       deleteUserSeenDateForMovie={deleteUserSeenDateForMovie}
       langResources={movieCardLangResources}
+      seriesStackControl={{
+        seasonPosition,
+        seasonCount: seasons.length,
+        isExpanded,
+        onToggle: toggleStack,
+        buttonRef: seasonPosition === 1 ? stackToggleRef : undefined,
+      }}
     />
   );
 
@@ -58,19 +83,8 @@ export const SeriesStack = ({
   return (
     <section aria-label={`${firstSeason.title} seasons`} className="space-y-4">
       <div
-        className="relative cursor-pointer"
+        className="relative"
         data-testid="series-stack"
-        onClick={() => setIsExpanded((expanded) => !expanded)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setIsExpanded((expanded) => !expanded);
-          }
-        }}
-        role="button"
-        tabIndex={0}
-        aria-expanded={isExpanded}
-        aria-label={`${firstSeason.title}, ${firstSeason.subtitle}. ${isExpanded ? "Collapse seasons" : "Reveal seasons"}`}
       >
         {seasons.slice(1, 3).map((season, index) => (
           <div
@@ -89,7 +103,7 @@ export const SeriesStack = ({
           </div>
         ))}
         <div className={`relative z-10 transition-[width] duration-300 ${isExpanded ? "w-full" : "w-[calc(100%-18px)]"}`}>
-          {renderMovieCard(firstSeason)}
+          {renderMovieCard(firstSeason, 1)}
         </div>
       </div>
       {seasons.length > 1 && (
@@ -101,7 +115,19 @@ export const SeriesStack = ({
         >
           <div className="min-h-0 overflow-hidden">
             <div className={`space-y-4 pt-4 transition-opacity duration-300 ${isExpanded ? "opacity-100" : "opacity-0"}`} data-testid="series-stack-seasons">
-              {seasons.slice(1).map(renderMovieCard)}
+              {seasons.slice(1).map((season, index) => (
+                <div
+                  key={season.id}
+                  className="transition-all duration-500 ease-in-out"
+                  style={{
+                    width: isExpanded ? "100%" : "calc(100% - 18px)",
+                    transform: isExpanded ? "translate(0, 0)" : `translate(${(index + 1) * 9}px, ${(index + 1) * 9}px)`,
+                    transitionDelay: `${index * 60}ms`,
+                  }}
+                >
+                  {renderMovieCard(season, index + 2)}
+                </div>
+              ))}
             </div>
           </div>
         </div>

@@ -2,8 +2,12 @@ import { Movie, UserFlagsDTO } from "../interfaces";
 import { MovieCard, MovieCardLangResources } from "./movie-card";
 import { SeriesStack } from "./series-stack";
 
+export type MovieCardDeckItem =
+  | { type: "movie"; movie: Movie }
+  | { type: "series"; movies: Movie[] };
+
 export interface MovieCardDeckProps {
-  movies: Movie[];
+  items: MovieCardDeckItem[];
   imageBaseUrl: string;
   getImageUrl?: (movie: Movie) => string;
   posterImageBaseUrl?: string;
@@ -17,7 +21,7 @@ export interface MovieCardDeckProps {
 }
 
 export const MovieCardDeck = ({
-  movies,
+  items,
   imageBaseUrl,
   getImageUrl,
   posterImageBaseUrl,
@@ -29,27 +33,14 @@ export const MovieCardDeck = ({
   deleteUserSeenDateForMovie,
   movieCardLangResources,
 }: MovieCardDeckProps) => {
-  const seasonPattern = /(?:season|staffel)\s*\d+/i;
-  const groups = new Map<string, Movie[]>();
-  for (const movie of movies) {
-    if (!movie.istv || !movie.subtitle || !seasonPattern.test(movie.subtitle)) continue;
-    const key = movie.title.trim().toLocaleLowerCase();
-    groups.set(key, [...(groups.get(key) ?? []), movie]);
-  }
-  const renderedGroups = new Set<string>();
-
   return (
     <div className="space-y-4">
-      {movies.map((movie) => {
-        const groupKey = movie.title.trim().toLocaleLowerCase();
-        const group = groups.get(groupKey);
-        if (group && group.length > 1) {
-          if (renderedGroups.has(groupKey)) return null;
-          renderedGroups.add(groupKey);
+      {items.map((item) => {
+        if (item.type === "series") {
           return (
             <SeriesStack
-              key={`series-${groupKey}`}
-              movies={group}
+              key={`series-${item.movies.map(({ id }) => id).join("-")}`}
+              movies={item.movies}
               imageBaseUrl={imageBaseUrl}
               getImageUrl={getImageUrl}
               posterImageBaseUrl={posterImageBaseUrl}
@@ -63,6 +54,7 @@ export const MovieCardDeck = ({
             />
           );
         }
+        const { movie } = item;
         return (
           <MovieCard
             key={movie.id}

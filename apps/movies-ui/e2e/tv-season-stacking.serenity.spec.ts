@@ -1,0 +1,226 @@
+import { type Page } from "@playwright/test";
+import { test } from "@serenity-js/playwright-test";
+import { Ensure, equals, includes, isPresent, not } from "@serenity-js/assertions";
+import { Duration, Task, Wait } from "@serenity-js/core";
+import {
+  Attribute,
+  By,
+  Click,
+  Enter,
+  Key,
+  Navigate,
+  PageElement,
+  Press,
+  Text,
+  isVisible,
+} from "@serenity-js/web";
+
+const Collection = {
+  searchField: PageElement.located(By.css("[data-testid='MovieSearchField']"))
+    .describedAs("collection search"),
+  filterButton: PageElement.located(By.css("[data-testid='FilterDrawer']"))
+    .describedAs("collection filters"),
+  stackPreference: PageElement.located(By.css("[data-testid='stack-tv-seasons-switch']"))
+    .describedAs("TV season stacking preference"),
+  applyFilters: PageElement.located(By.css("[data-testid='filter-drawer-apply']"))
+    .describedAs("apply filter settings"),
+  stack: PageElement.located(By.css("[data-testid='series-stack']"))
+    .describedAs("stacked TV series"),
+  stackToggle: PageElement.located(By.css("[data-testid='series-stack'] [data-testid='series-stack-toggle']"))
+    .describedAs("series stack toggle"),
+  seasons: PageElement.located(By.css("[data-testid='series-stack-seasons']"))
+    .describedAs("revealed TV seasons"),
+  seasonCard: (id: string) => PageElement.located(
+    By.css(`[data-testid='movie-card-${id}']`),
+  ).describedAs(`TV season ${id}`),
+  seasonToggle: (id: string) => PageElement.located(
+    By.css(`[data-testid='movie-card-${id}'] [data-testid='series-stack-toggle']`),
+  ).describedAs(`stack toggle on TV season ${id}`),
+  stackToggleOnPage: PageElement.located(By.css("[data-testid='series-stack-toggle']"))
+    .describedAs("series stack toggle"),
+};
+
+const SearchesFor = (title: string) =>
+  Task.where(`#actor searches the collection for "${title}"`,
+    Enter.theValue(title).into(Collection.searchField),
+  );
+
+const SubmitsCollectionSearch = () =>
+  Task.where("#actor submits the collection search",
+    Press.the(Key.Enter).in(Collection.searchField),
+  );
+
+const OpensCollectionFilters = () =>
+  Task.where("#actor opens the collection filters",
+    Click.on(Collection.filterButton),
+  );
+
+const DisablesSeasonStacking = () =>
+  Task.where("#actor disables TV season stacking",
+    Click.on(Collection.stackPreference),
+    Click.on(Collection.applyFilters),
+  );
+
+const defaultSearchFilters = {
+  deleteMode: "INCLUDE_DELETED",
+  tvSeriesMode: "INCLUDE_TVSERIES",
+  filterForFavorites: false,
+  filterForWatchAgain: false,
+  filterForMediaTypes: [],
+  filterForGenres: [],
+  randomExcludeDeleted: true,
+};
+
+async function setSearchPreferences(page: Page, stackTvSeasons?: boolean) {
+  await page.addInitScript(({ stackingPreference, baseFilters }) => {
+    const filters = { ...baseFilters };
+    if (stackingPreference !== undefined) {
+      Object.assign(filters, { stackTvSeasons: stackingPreference });
+    }
+    localStorage.setItem("moviesSearchState", JSON.stringify({
+      filters,
+      searchText: "",
+      recentRandomMovieIds: [],
+      autocompleteEnabled: false,
+    }));
+  }, { stackingPreference: stackTvSeasons, baseFilters: defaultSearchFilters });
+}
+
+async function addTvSeasonToCollection(page: Page, {
+  title,
+  subtitle,
+  diskId,
+}: {
+  title: string;
+  subtitle: string;
+  diskId: string;
+}): Promise<string> {
+  const response = await page.request.post("/api/graphql-proxy", {
+    data: {
+      query: `
+        mutation SeedTvSeason(
+          $title: String!,
+          $subtitle: String!,
+          $diskid: String!,
+          $year: Int!,
+          $istv: Int!,
+          $lastupdate: DateTime!,
+          $mediatype: Int!,
+          $owner_id: Int!
+        ) {
+          upsertVideoData(
+            title: $title,
+            subtitle: $subtitle,
+            diskid: $diskid,
+            year: $year,
+            istv: $istv,
+            lastupdate: $lastupdate,
+            mediatype: $mediatype,
+            owner_id: $owner_id
+          ) {
+            id
+          }
+        }
+      `,
+      variables: {
+        title,
+        subtitle,
+        diskid: diskId,
+        year: 2022,
+        istv: 1,
+        lastupdate: "2024-01-02T00:00:00.000Z",
+        mediatype: 14,
+        owner_id: 1,
+      },
+    },
+  });
+
+  if (!response.ok()) {
+    throw new Error(
+      `Failed to seed "${subtitle}" for "${title}" (HTTP ${response.status()}): ${await response.text()}`,
+    );
+  }
+  const body = await response.json();
+  const id = body.data?.upsertVideoData?.id;
+  if (body.errors || id === undefined || id === null) {
+    throw new Error(`Could not seed TV season: ${JSON.stringify(body.errors)}`);
+  }
+
+  return String(id);
+}
+
+async function seedSeries(page: Page, token: number) {
+  const title = `The Meridian Archives (seed ${token})`;
+  const seasons: string[] = [];
+  for (const season of [1, 2, 3]) {
+    seasons.push(await addTvSeasonToCollection(page, {
+      title,
+      subtitle: `Season ${season}`,
+      diskId: `S${token.toString().slice(-7)}${season}`,
+    }));
+  }
+
+  return { title, seasons };
+}
+
+/**
+ * Coverage dimensions:
+ * - preference: default enabled / explicitly disabled
+ * - presentation: stacked / individual season cards
+ * Constraint: expansion is only available when stacking is enabled.
+ */
+test.describe("TV season collection stacking", () => {
+  test("reveals all seasons from the default stack and collapses from a season card", async ({ actorCalled, page }) => {
+    const { title, seasons } = await seedSeries(page, Date.now());
+    // Omit stackTvSeasons to exercise the app's default-on migration for new preferences.
+    await setSearchPreferences(page);
+    const actor = actorCalled("Riley");
+
+    await actor.attemptsTo(
+      Navigate.to("/"),
+      Wait.until(Collection.searchField, isVisible()),
+      SearchesFor(title),
+      SubmitsCollectionSearch(),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.stackToggle, isVisible()),
+      Ensure.that(Text.of(Collection.stackToggle), equals("3")),
+      Ensure.that(Attribute.called("aria-pressed").of(Collection.stackToggle), equals("false")),
+      Click.on(Collection.stackToggle),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[1]), isVisible()),
+      Ensure.that(Attribute.called("aria-hidden").of(Collection.seasons), equals("false")),
+      Ensure.that(Text.of(Collection.seasons), includes("Season 2")),
+      Ensure.that(Text.of(Collection.seasons), includes("Season 3")),
+      Click.on(Collection.seasonToggle(seasons[2])),
+      Ensure.that(Attribute.called("aria-hidden").of(Collection.seasons), equals("true")),
+      Ensure.that(Attribute.called("aria-pressed").of(Collection.stackToggle), equals("false")),
+    );
+  });
+
+  test("shows seasons individually when stacking is disabled and remembers the choice", async ({ actorCalled, page }) => {
+    const { title, seasons } = await seedSeries(page, Date.now() + 1);
+    await setSearchPreferences(page);
+    const actor = actorCalled("Jordan");
+
+    await actor.attemptsTo(
+      Navigate.to("/"),
+      Wait.until(Collection.searchField, isVisible()),
+      SearchesFor(title),
+      SubmitsCollectionSearch(),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.stackToggle, isVisible()),
+      OpensCollectionFilters(),
+      Wait.upTo(Duration.ofSeconds(5)).until(Collection.stackPreference, isVisible()),
+      DisablesSeasonStacking(),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[0]), isVisible()),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[1]), isVisible()),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[2]), isVisible()),
+      Ensure.that(Collection.stackToggleOnPage, not(isPresent())),
+      Navigate.to("/"),
+      Wait.until(Collection.searchField, isVisible()),
+      SearchesFor(title),
+      SubmitsCollectionSearch(),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[0]), isVisible()),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[1]), isVisible()),
+      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[2]), isVisible()),
+      Ensure.that(Collection.stackToggleOnPage, not(isPresent())),
+    );
+  });
+});

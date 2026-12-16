@@ -347,6 +347,7 @@ export function FilterDrawer(
                     </Accordion>
                     <div className="mt-4 border-t border-default pt-4">
                       <Switch
+                        data-testid="stack-tv-seasons-switch"
                         isSelected={local.stackTvSeasons}
                         onChange={updateStackTvSeasons}
                       >
@@ -364,6 +365,7 @@ export function FilterDrawer(
                       {t("common.close")}
                     </Button>
                     <Button
+                      data-testid="filter-drawer-apply"
                       variant="secondary"
                       onPress={() => {
                         handleApply();

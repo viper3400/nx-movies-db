@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { getMovies } from "../app/services/actions";
-import { downloadMoviesCsv, moviesToCsv } from "../lib/movies-csv";
+import { downloadMoviesCsv } from "../lib/movies-csv";
 import { useMovieSearch } from "./useMovieSearch";
 
 jest.mock("../app/services/actions", () => ({
@@ -9,8 +9,8 @@ jest.mock("../app/services/actions", () => ({
 }));
 
 jest.mock("../lib/movies-csv", () => ({
+  ...jest.requireActual("../lib/movies-csv"),
   downloadMoviesCsv: jest.fn(),
-  moviesToCsv: jest.fn(() => "csv-content"),
 }));
 
 const movie = (id: string) => ({
@@ -33,8 +33,12 @@ describe("useMovieSearch export", () => {
     jest.clearAllMocks();
   });
 
-  it("exports every page using the current query and active filters", async () => {
+  it("exports all 101 matching movies across pages exactly once", async () => {
     const getMoviesMock = getMovies as jest.MockedFunction<typeof getMovies>;
+    const allMovies = Array.from({ length: 101 }, (_, index) => ({
+      ...movie(String(index + 1)),
+      title: "Same title",
+    }));
     getMoviesMock.mockResolvedValue({
       videos: { videos: [], requestMeta: { totalCount: 0 } },
     } as any);
@@ -58,10 +62,10 @@ describe("useMovieSearch export", () => {
 
     getMoviesMock
       .mockResolvedValueOnce({
-        videos: { videos: [movie("1"), movie("2")], requestMeta: { totalCount: 3 } },
+        videos: { videos: allMovies.slice(0, 100), requestMeta: { totalCount: 101 } },
       } as any)
       .mockResolvedValueOnce({
-        videos: { videos: [movie("3")], requestMeta: { totalCount: 3 } },
+        videos: { videos: allMovies.slice(100), requestMeta: { totalCount: 101 } },
       } as any);
 
     act(() => result.current.setSearchText("unsent draft"));
@@ -97,10 +101,16 @@ describe("useMovieSearch export", () => {
       [],
       "jan",
       100,
-      2,
+      100,
     ]);
-    expect(moviesToCsv).toHaveBeenCalledWith([movie("1"), movie("2"), movie("3")]);
-    expect(downloadMoviesCsv).toHaveBeenCalledWith("csv-content");
+    expect(downloadMoviesCsv).toHaveBeenCalledTimes(1);
+    const csv = (downloadMoviesCsv as jest.Mock).mock.calls[0][0] as string;
+    const rows = csv.split("\r\n");
+    expect(rows).toHaveLength(102);
+    const diskIds = rows.slice(1).map((row) => row.split(",")[2].replace(/"/g, ""));
+    expect(new Set(diskIds).size).toBe(101);
+    expect(diskIds).toContain("R01F1");
+    expect(diskIds).toContain("R01F101");
     expect(result.current.exporting).toBe(false);
   });
 });

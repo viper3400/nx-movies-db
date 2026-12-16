@@ -163,9 +163,10 @@ export const getVideos = async (args: VideoQueryArgs, query: any) => {
     },
     take: shouldRankByTitle ? undefined : take,
     skip: shouldRankByTitle ? undefined : skip,
-    orderBy: randomOrder ? undefined : {
-      title: "asc"
-    },
+    orderBy: randomOrder ? undefined : [
+      { title: "asc" },
+      { id: "asc" },
+    ],
     ...query,
   });
 

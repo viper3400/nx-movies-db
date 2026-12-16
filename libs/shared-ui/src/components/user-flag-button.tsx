@@ -6,7 +6,7 @@ interface UserFlagButtonProperties {
 }
 export const UserFlagButton = ({userFlagChipProps, onPress} : UserFlagButtonProperties) => {
   return (
-    <button onClick={onPress} disabled={userFlagChipProps.loading}>
+    <button className="inline-flex items-center" onClick={onPress} disabled={userFlagChipProps.loading}>
       <UserFlagChip type={userFlagChipProps.type} active={userFlagChipProps.active} loading={userFlagChipProps.loading}/>
     </button>
   );

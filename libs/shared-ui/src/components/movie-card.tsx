@@ -132,7 +132,7 @@ export const MovieCard = ({
               </div>
             )}
           </div>
-          <div className="flex gap-2 flex-wrap mt-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 mt-2 shrink-0">
             <UserFlagButton
               userFlagChipProps={{ type: "Favorite", active: userFlags?.isFavorite ?? false, loading: userFlagsLoading }}
               onPress={async () => {
@@ -154,8 +154,18 @@ export const MovieCard = ({
                 <TvNextOutlined />
               </Chip>
             )}
-            <Chip color="default">{movie.mediaType}</Chip>
-            {movie.diskid && <Chip color="accent" variant="primary">{movie.diskid}</Chip>}
+            <span className="relative inline-flex">
+              <Chip color="default" size="lg">
+                {movie.mediaType}
+              </Chip>
+              {movie.filename?.trim() && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 top-0 size-2 rounded-full bg-foreground/60"
+                />
+              )}
+            </span>
+            {movie.diskid && <Chip color="accent" variant="primary" size="lg">{movie.diskid}</Chip>}
           </div>
         </Card.Header>
         <Separator />

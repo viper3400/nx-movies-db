@@ -8,6 +8,7 @@ export interface Movie {
 
   rating?: string
   mediaType: string;
+  filename?: string | null;
   genres: string[];
   ownerid: number;
   istv: boolean;

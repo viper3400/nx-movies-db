@@ -154,7 +154,17 @@ export const MovieCard = ({
                 <TvNextOutlined />
               </Chip>
             )}
-            <Chip color="default">{movie.mediaType}</Chip>
+            <span className="relative inline-flex">
+              <Chip color="default">
+                {movie.mediaType}
+              </Chip>
+              {movie.filename?.trim() && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 top-0 size-2 rounded-full bg-foreground/60"
+                />
+              )}
+            </span>
             {movie.diskid && <Chip color="accent" variant="primary">{movie.diskid}</Chip>}
           </div>
         </Card.Header>

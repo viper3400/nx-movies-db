@@ -13,6 +13,7 @@ type GetMoviesResult = {
       genres: string[];
       subtitle: string;
       mediaType: string;
+      filename?: string | null;
       ownerid: number;
       istv: boolean;
       runtime: number | null;
@@ -80,6 +81,7 @@ const getMovieByTitle: TypedDocumentNode<GetMoviesResult, GetMoviesVariables> = 
         genres
         subtitle
         mediaType
+        filename
         ownerid
         istv
         runtime

@@ -104,6 +104,22 @@ describe("getVideos", () => {
     }));
   });
 
+  it("uses the movie id as a stable tie-breaker for paginated results", async () => {
+    jest.spyOn(prisma.videodb_videodata, "count").mockResolvedValue(2);
+    const findManySpy = jest.spyOn(prisma.videodb_videodata, "findMany").mockResolvedValue([
+      { id: 10, title: "Same title" },
+      { id: 11, title: "Same title" },
+    ] as any);
+
+    await getVideos({ take: 1, skip: 0 }, undefined);
+
+    expect(findManySpy).toHaveBeenCalledWith(expect.objectContaining({
+      take: 1,
+      skip: 0,
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+    }));
+  });
+
   it("ranks the exact title Es before non-exact matches", async () => {
     const result = await getVideos({ title: "Es" }, undefined);
 

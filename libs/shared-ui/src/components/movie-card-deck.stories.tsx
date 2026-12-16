@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MovieCardDeck } from "./movie-card-deck";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const meta: Meta<typeof MovieCardDeck> = {
   component: MovieCardDeck,
@@ -49,6 +49,7 @@ export const Default: Story = {
       },
     ],
     imageBaseUrl: "",
+    getImageUrl: () => "https://placehold.co/120x180",
     getDetailsUrl: (movie) => `/movies/details/${movie.id}`,
     loadSeenDatesForMovie: async (movieId: string) => {
       return ["2025-04-01", "2025-04-15"];
@@ -80,5 +81,31 @@ export const Default: Story = {
     await expect(canvas.findByText("Interstellar")).resolves.toBeVisible();
     await waitFor(() => expect(canvas.queryAllByTestId("seen_date_chip")).toHaveLength(6));
     await waitFor(() => expect(canvas.queryAllByTestId("seen-today-button")).toHaveLength(3));
+  },
+};
+
+export const TvSeriesSeasons: Story = {
+  args: {
+    ...Default.args,
+    movies: [1, 2, 3].map((season) => ({
+      id: `expanse-${season}`,
+      title: "The Expanse",
+      subtitle: `Season ${season}`,
+      plot: "A disparate band of antiheroes unravel a vast conspiracy.",
+      genres: ["Drama", "Sci-Fi"],
+      mediaType: "Blu-ray",
+      istv: true,
+      ownerid: 123,
+      diskid: `D00${season}`,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const stack = canvas.getByTestId("series-stack");
+    await expect(within(stack).getByText("Season 1")).toBeVisible();
+    await expect(within(stack).queryByText("Season 2")).not.toBeVisible();
+    await userEvent.click(stack);
+    await expect(canvas.getByTestId("series-stack-seasons")).toBeVisible();
+    await expect(within(canvas.getByTestId("series-stack-seasons")).getByText("Season 2")).toBeVisible();
   },
 };

@@ -18,3 +18,4 @@ export * from "./tmdb-metadata-merge-panel";
 export * from "./tmdb-metadata-search-panel";
 export * from "./tmdb-search-result-card";
 export * from "./tmdb-search-results-list";
+export * from "./series-stack";

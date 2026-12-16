@@ -1,12 +1,11 @@
-import { UserFlagsDTO } from "../interfaces";
+import { Movie, UserFlagsDTO } from "../interfaces";
 import { MovieCard, MovieCardLangResources } from "./movie-card";
-import { Movie } from "../interfaces";
+import { SeriesStack } from "./series-stack";
 
-
-// Define the props for the MovieCard component
 export interface MovieCardDeckProps {
   movies: Movie[];
   imageBaseUrl: string;
+  getImageUrl?: (movie: Movie) => string;
   posterImageBaseUrl?: string;
   getDetailsUrl?: (movie: Movie) => string | undefined;
   loadSeenDatesForMovie: (movieId: string) => Promise<string[]>;
@@ -20,6 +19,7 @@ export interface MovieCardDeckProps {
 export const MovieCardDeck = ({
   movies,
   imageBaseUrl,
+  getImageUrl,
   posterImageBaseUrl,
   getDetailsUrl,
   loadSeenDatesForMovie,
@@ -27,30 +27,60 @@ export const MovieCardDeck = ({
   updateFlagsForMovie,
   setUserSeenDateForMovie,
   deleteUserSeenDateForMovie,
-  movieCardLangResources }: MovieCardDeckProps) => {
+  movieCardLangResources,
+}: MovieCardDeckProps) => {
+  const seasonPattern = /(?:season|staffel)\s*\d+/i;
+  const groups = new Map<string, Movie[]>();
+  for (const movie of movies) {
+    if (!movie.istv || !movie.subtitle || !seasonPattern.test(movie.subtitle)) continue;
+    const key = movie.title.trim().toLocaleLowerCase();
+    groups.set(key, [...(groups.get(key) ?? []), movie]);
+  }
+  const renderedGroups = new Set<string>();
 
   return (
     <div className="space-y-4">
-      {
-        movies.map(
-          (movie: Movie) => (
-            <MovieCard
-              key={movie.id}
-              movie={movie}
-              bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${movie.id}` : undefined}
-              loadUserFlagsForMovie={loadUserFlagsForMovie}
-              imageUrl={imageBaseUrl + "/" + movie.id}
-              detailsUrl={getDetailsUrl?.(movie)}
-              showDetailsButton
-              showMarkAsSeenButtons
+      {movies.map((movie) => {
+        const groupKey = movie.title.trim().toLocaleLowerCase();
+        const group = groups.get(groupKey);
+        if (group && group.length > 1) {
+          if (renderedGroups.has(groupKey)) return null;
+          renderedGroups.add(groupKey);
+          return (
+            <SeriesStack
+              key={`series-${groupKey}`}
+              movies={group}
+              imageBaseUrl={imageBaseUrl}
+              getImageUrl={getImageUrl}
+              posterImageBaseUrl={posterImageBaseUrl}
+              getDetailsUrl={getDetailsUrl}
               loadSeenDatesForMovie={loadSeenDatesForMovie}
+              loadUserFlagsForMovie={loadUserFlagsForMovie}
               updateFlagsForMovie={updateFlagsForMovie}
               setUserSeenDateForMovie={setUserSeenDateForMovie}
               deleteUserSeenDateForMovie={deleteUserSeenDateForMovie}
-              langResources={movieCardLangResources}
+              movieCardLangResources={movieCardLangResources}
             />
-          )
-        )}
+          );
+        }
+        return (
+          <MovieCard
+            key={movie.id}
+            movie={movie}
+            bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${movie.id}` : undefined}
+            loadUserFlagsForMovie={loadUserFlagsForMovie}
+            imageUrl={getImageUrl?.(movie) ?? `${imageBaseUrl}/${movie.id}`}
+            detailsUrl={getDetailsUrl?.(movie)}
+            showDetailsButton
+            showMarkAsSeenButtons
+            loadSeenDatesForMovie={loadSeenDatesForMovie}
+            updateFlagsForMovie={updateFlagsForMovie}
+            setUserSeenDateForMovie={setUserSeenDateForMovie}
+            deleteUserSeenDateForMovie={deleteUserSeenDateForMovie}
+            langResources={movieCardLangResources}
+          />
+        );
+      })}
     </div>
   );
 };

@@ -108,30 +108,28 @@ export const SeriesStack = ({
       </div>
       {seasons.length > 1 && (
         <div
-          className="grid transition-[grid-template-rows] duration-300 ease-in-out"
-          style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
+          className="overflow-hidden transition-[max-height] duration-300 ease-in-out"
+          style={{ maxHeight: isExpanded ? `${(seasons.length - 1) * 1000}px` : "0px" }}
         >
-          <div className="min-h-0 overflow-hidden">
-            <div
-              className={`space-y-4 pt-4 transition-opacity duration-300 ${isExpanded ? "opacity-100" : "opacity-0"}`}
-              data-testid="series-stack-seasons"
-              aria-hidden={!isExpanded}
-              inert={!isExpanded}
-            >
-              {seasons.slice(1).map((season, index) => (
-                <div
-                  key={season.id}
-                  className="transition-all duration-500 ease-in-out"
-                  style={{
-                    width: isExpanded ? "100%" : "calc(100% - 18px)",
-                    transform: isExpanded ? "translate(0, 0)" : `translate(${(index + 1) * 9}px, ${(index + 1) * 9}px)`,
-                    transitionDelay: `${index * 60}ms`,
-                  }}
-                >
-                  {renderMovieCard(season, index + 2)}
-                </div>
-              ))}
-            </div>
+          <div
+            className={`space-y-4 pt-4 transition-opacity duration-300 ${isExpanded ? "opacity-100" : "opacity-0"}`}
+            data-testid="series-stack-seasons"
+            aria-hidden={!isExpanded}
+            inert={!isExpanded}
+          >
+            {seasons.slice(1).map((season, index) => (
+              <div
+                key={season.id}
+                className="transition-all duration-500 ease-in-out"
+                style={{
+                  width: isExpanded ? "100%" : "calc(100% - 18px)",
+                  transform: isExpanded ? "translate(0, 0)" : `translate(${(index + 1) * 9}px, ${(index + 1) * 9}px)`,
+                  transitionDelay: `${index * 60}ms`,
+                }}
+              >
+                {renderMovieCard(season, index + 2)}
+              </div>
+            ))}
           </div>
         </div>
       )}

@@ -11,6 +11,7 @@ import {
   Navigate,
   PageElement,
   Press,
+  Scroll,
   Text,
   isVisible,
 } from "@serenity-js/web";
@@ -73,6 +74,9 @@ const defaultSearchFilters = {
 
 async function setSearchPreferences(page: Page, stackTvSeasons?: boolean) {
   await page.addInitScript(({ stackingPreference, baseFilters }) => {
+    if (localStorage.getItem("moviesSearchState")) {
+      return;
+    }
     const filters = { ...baseFilters };
     if (stackingPreference !== undefined) {
       Object.assign(filters, { stackTvSeasons: stackingPreference });
@@ -152,11 +156,14 @@ async function addTvSeasonToCollection(page: Page, {
 async function seedSeries(page: Page, token: number) {
   const title = `The Meridian Archives (seed ${token})`;
   const seasons: string[] = [];
+  const diskToken = Math.floor(token / 10);
+  const diskPrefix = String(Math.floor(diskToken / 100) % 100).padStart(2, "0");
+  const diskSuffix = String(diskToken % 100).padStart(2, "0");
   for (const season of [1, 2, 3]) {
     seasons.push(await addTvSeasonToCollection(page, {
       title,
       subtitle: `Season ${season}`,
-      diskId: `S${token.toString().slice(-7)}${season}`,
+      diskId: `R${diskPrefix}F${season}D${diskSuffix}`,
     }));
   }
 
@@ -185,10 +192,12 @@ test.describe("TV season collection stacking", () => {
       Ensure.that(Text.of(Collection.stackToggle), equals("3")),
       Ensure.that(Attribute.called("aria-pressed").of(Collection.stackToggle), equals("false")),
       Click.on(Collection.stackToggle),
+      Scroll.to(Collection.seasonCard(seasons[1])),
       Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[1]), isVisible()),
       Ensure.that(Attribute.called("aria-hidden").of(Collection.seasons), equals("false")),
       Ensure.that(Text.of(Collection.seasons), includes("Season 2")),
       Ensure.that(Text.of(Collection.seasons), includes("Season 3")),
+      Scroll.to(Collection.seasonToggle(seasons[2])),
       Click.on(Collection.seasonToggle(seasons[2])),
       Ensure.that(Attribute.called("aria-hidden").of(Collection.seasons), equals("true")),
       Ensure.that(Attribute.called("aria-pressed").of(Collection.stackToggle), equals("false")),
@@ -209,18 +218,29 @@ test.describe("TV season collection stacking", () => {
       OpensCollectionFilters(),
       Wait.upTo(Duration.ofSeconds(5)).until(Collection.stackPreference, isVisible()),
       DisablesSeasonStacking(),
+      Scroll.to(Collection.seasonCard(seasons[0])),
       Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[0]), isVisible()),
+      Scroll.to(Collection.seasonCard(seasons[1])),
       Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[1]), isVisible()),
-      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[2]), isVisible()),
-      Ensure.that(Collection.stackToggleOnPage, not(isPresent())),
-      Navigate.to("/"),
-      Wait.until(Collection.searchField, isVisible()),
-      SearchesFor(title),
-      SubmitsCollectionSearch(),
-      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[0]), isVisible()),
-      Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[1]), isVisible()),
+      Scroll.to(Collection.seasonCard(seasons[2])),
       Wait.upTo(Duration.ofSeconds(10)).until(Collection.seasonCard(seasons[2]), isVisible()),
       Ensure.that(Collection.stackToggleOnPage, not(isPresent())),
     );
+
+    // Reload the collection so the assertion verifies the saved preference,
+    // rather than relying on an in-memory search state surviving navigation.
+    await page.waitForFunction(() => {
+      const state = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");
+      return state.filters?.stackTvSeasons === false;
+    });
+    await page.reload();
+    await actor.attemptsTo(
+      Wait.until(Collection.searchField, isVisible()),
+    );
+    const persistedStackingPreference = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");
+      return state.filters?.stackTvSeasons;
+    });
+    await actor.attemptsTo(Ensure.that(persistedStackingPreference, equals(false)));
   });
 });

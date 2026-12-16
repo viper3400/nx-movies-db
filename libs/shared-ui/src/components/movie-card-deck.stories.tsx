@@ -115,17 +115,19 @@ export const TvSeriesSeasons: Story = {
     const canvas = within(canvasElement);
     const stack = canvas.getByTestId("series-stack");
     await expect(within(stack).getByText("Season 1")).toBeVisible();
-    await expect(within(stack).queryByText("Season 2")).not.toBeVisible();
+    const seasonsList = canvas.getByTestId("series-stack-seasons");
+    await expect(seasonsList).toHaveAttribute("aria-hidden", "true");
     const toggle = within(stack).getByTestId("series-stack-toggle");
     await userEvent.click(toggle);
-    await expect(canvas.getByTestId("series-stack-seasons")).toBeVisible();
+    await expect(seasonsList).toHaveAttribute("aria-hidden", "false");
+    await expect(seasonsList).toBeVisible();
     await expect(canvas.getAllByTestId("series-stack-toggle")).toHaveLength(6);
     await expect(canvas.getByText("2/6")).toBeVisible();
     const seasonToggles = canvas.getAllByTestId("series-stack-toggle");
     const lastSeasonToggle = seasonToggles[seasonToggles.length - 1];
     if (!lastSeasonToggle) throw new Error("Expected the last season toggle");
     await userEvent.click(lastSeasonToggle);
-    await expect(canvas.getByTestId("series-stack-seasons")).not.toBeVisible();
+    await expect(seasonsList).toHaveAttribute("aria-hidden", "true");
     await expect(toggle).toHaveFocus();
   },
 };

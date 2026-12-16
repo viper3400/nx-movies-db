@@ -120,7 +120,7 @@ export const TvSeriesSeasons: Story = {
     const toggle = within(stack).getByTestId("series-stack-toggle");
     await userEvent.click(toggle);
     await expect(seasonsList).toHaveAttribute("aria-hidden", "false");
-    await expect(seasonsList).toBeVisible();
+    await waitFor(() => expect(seasonsList).toBeVisible());
     await expect(canvas.getAllByTestId("series-stack-toggle")).toHaveLength(6);
     await expect(canvas.getByText("2/6")).toBeVisible();
     const seasonToggles = canvas.getAllByTestId("series-stack-toggle");

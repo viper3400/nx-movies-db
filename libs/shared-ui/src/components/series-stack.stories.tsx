@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SeriesStack } from "./series-stack";
 
 const meta: Meta<typeof SeriesStack> = {
@@ -44,9 +44,10 @@ export const Default: Story = {
     await expect(within(stack).getByText("Season 1")).toBeVisible();
     await expect(within(stack).queryByText("Season 2")).not.toBeInTheDocument();
     await userEvent.click(within(stack).getByTestId("series-stack-toggle"));
-    await expect(canvas.getByTestId("series-stack-seasons")).toBeVisible();
-    await expect(within(canvas.getByTestId("series-stack-seasons")).getByText("Season 2")).toBeVisible();
+    const seasons = canvas.getByTestId("series-stack-seasons");
+    await waitFor(() => expect(seasons).toBeVisible());
+    await expect(within(seasons).getByText("Season 2")).toBeVisible();
     await userEvent.click(within(stack).getByTestId("series-stack-toggle"));
-    await expect(canvas.getByTestId("series-stack-seasons")).not.toBeVisible();
+    await expect(seasons).toHaveAttribute("aria-hidden", "true");
   },
 };

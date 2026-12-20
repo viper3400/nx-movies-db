@@ -1,0 +1,74 @@
+name: npm Renovate compatibility (experiment)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/npm12-compatibility.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tailwind-lockfile:
+    name: Tailwind lockfile update (npm ${{ matrix.npm }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        npm: ['11.21.3', '12.2.3']
+    steps:
+      # Use the repository state before Renovate successfully updated Tailwind
+      # from 4.3.4 to 4.3.5 in PR #1844 (see issue #1846).
+      - uses: actions/checkout@v7
+        with:
+          ref: 0ee20bab0bdd63837255e453641d89e7afe1e87e
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install and verify npm
+        env:
+          NPM_VERSION: ${{ matrix.npm }}
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund "npm@$NPM_VERSION"
+          node --version
+          npm --version
+          test "$(npm --version)" = "$NPM_VERSION"
+          npm config get registry
+          npm config get allow-remote
+          npm config get allow-git
+
+      - name: Verify historical lockfile
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { packages } = require('./package-lock.json');
+          for (const name of ['tailwindcss', '@tailwindcss/postcss', '@tailwindcss/oxide-wasm32-wasi']) {
+            const version = packages['node_modules/' + name].version;
+            console.log(name, version);
+            assert.equal(version, '4.3.4');
+          }
+          NODE
+
+      # Deliberately leave npm's remote/git policy at its default. No force,
+      # legacy-peer-deps or lifecycle scripts are needed for lockfile generation.
+      - name: Reproduce Tailwind lockfile update
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact tailwindcss@4.3.5 @tailwindcss/postcss@4.3.5
+
+      - name: Verify regenerated lockfile
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { packages } = require('./package-lock.json');
+          for (const name of ['tailwindcss', '@tailwindcss/postcss', '@tailwindcss/node', '@tailwindcss/oxide', '@tailwindcss/oxide-wasm32-wasi']) {
+            const version = packages['node_modules/' + name].version;
+            console.log(name, version);
+            assert.equal(version, '4.3.5');
+          }
+          NODE
+          git diff --stat -- package.json package-lock.json

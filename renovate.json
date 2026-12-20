@@ -59,10 +59,10 @@
       "allowedVersions": "<11"
     },
     {
-      "description": "Keep Playwright compatible with Serenity JS 3.49.2 until its peer range expands",
+      "description": "Test Serenity/JS and Playwright updates in the same PR",
+      "groupName": "serenity-js monorepo",
       "matchManagers": ["npm"],
-      "matchPackageNames": ["@playwright/test", "playwright", "playwright-core"],
-      "allowedVersions": "~1.65.1"
+      "matchPackageNames": ["@playwright/test", "playwright", "playwright-core"]
     },
     {
       "groupName": "g: prisma",

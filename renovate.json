@@ -4,7 +4,7 @@
   "labels": ["deps"],
   "minimumReleaseAge": "7 days",
   "constraints": {
-    "npm": "12.2.3"
+    "npm": "11.21.3"
   },
   "packageRules": [
     {
@@ -57,6 +57,12 @@
         "/^@storybook\\//"
       ],
       "allowedVersions": "<11"
+    },
+    {
+      "description": "Keep Playwright compatible with Serenity JS 3.49.2 until its peer range expands",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@playwright/test", "playwright", "playwright-core"],
+      "allowedVersions": "~1.65.1"
     },
     {
       "groupName": "g: prisma",

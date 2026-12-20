@@ -29,6 +29,7 @@ describe("useMovieSearch", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     jest.clearAllMocks();
   });
 
@@ -151,6 +152,7 @@ describe("useMovieSearch", () => {
       recentRandomMovieIds: [],
       autocompleteEnabled: false,
     }));
+    sessionStorage.setItem("moviesSearchText", "ma");
 
     const { result } = renderHook(() => useMovieSearch({
       session,
@@ -167,6 +169,48 @@ describe("useMovieSearch", () => {
     expect(getMovieSuggestionsMock).toHaveBeenCalledWith(expect.objectContaining({ query: "ma" }));
     expect(JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}").autocompleteEnabled).toBe(true);
     jest.useRealTimers();
+  });
+
+  it("restores the tab's search text without reading or persisting a shared search text", async () => {
+    localStorage.setItem("moviesSearchState", JSON.stringify({
+      filters: moviesSearchInitialFilters,
+      searchText: "search from another tab",
+      recentRandomMovieIds: [],
+      autocompleteEnabled: true,
+    }));
+    sessionStorage.setItem("moviesSearchText", "this tab's search");
+    getMoviesMock.mockResolvedValue({
+      videos: { videos: [], requestMeta: { totalCount: 0 } },
+    } as any);
+
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+    }));
+
+    await waitFor(() => {
+      expect(result.current.searchText).toBe("this tab's search");
+      expect(getMoviesMock).toHaveBeenCalledWith(
+        "this tab's search",
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
+        false,
+        expect.anything(),
+        expect.anything(),
+        [],
+        "jan",
+        10,
+        0,
+      );
+    });
+    await waitFor(() => {
+      const persistedState = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");
+      expect(persistedState).not.toHaveProperty("searchText");
+      expect(sessionStorage.getItem("moviesSearchText")).toBe("this tab's search");
+    });
   });
 
   it("searches the selected suggestion's complete title without navigating away", async () => {

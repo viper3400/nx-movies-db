@@ -12,6 +12,7 @@ interface UseMovieSearchProps {
 }
 
 const SEARCH_STATE_KEY = "moviesSearchState";
+const TAB_SEARCH_TEXT_KEY = "moviesSearchText";
 const RECENT_RANDOM_HISTORY_LIMIT = 100;
 const SUGGESTION_DEBOUNCE_MS = 250;
 
@@ -74,16 +75,22 @@ export function useMovieSearch({
     filterForMediaTypes: [...(f.filterForMediaTypes ?? [])].sort(),
     filterForGenres: [...(f.filterForGenres ?? [])].sort(),
   });
-  // Restore filters & searchText from localStorage on first render
+  // Restore shared preferences from localStorage and active search text per tab.
   const [searchState, setSearchState] = useState<SearchState>(() => {
     const stored = localStorage.getItem(SEARCH_STATE_KEY);
+    let tabSearchText = "";
+    try {
+      tabSearchText = sessionStorage.getItem(TAB_SEARCH_TEXT_KEY) ?? "";
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
         const merged: MovieSearchFilters = { ...moviesSearchInitialFilters, ...parsed.filters };
         return {
           filters: normalizeFilters(merged),
-          searchText: parsed.searchText ?? "",
+          searchText: tabSearchText,
           recentRandomMovieIds: Array.isArray(parsed.recentRandomMovieIds)
             ? parsed.recentRandomMovieIds.map((id: string | number) => String(id))
             : [],
@@ -93,7 +100,7 @@ export function useMovieSearch({
         // ignore
       }
     }
-    return { filters: normalizeFilters(moviesSearchInitialFilters), searchText: "", recentRandomMovieIds: [], autocompleteEnabled: true };
+    return { filters: normalizeFilters(moviesSearchInitialFilters), searchText: tabSearchText, recentRandomMovieIds: [], autocompleteEnabled: true };
   });
 
   const { filters, searchText, recentRandomMovieIds, autocompleteEnabled } = searchState;
@@ -126,9 +133,15 @@ export function useMovieSearch({
     loadingRef.current = loading;
   }, [loading]);
 
-  // Persist searchState whenever it changes
+  // Persist shared preferences and this tab's active search independently.
   useEffect(() => {
-    localStorage.setItem(SEARCH_STATE_KEY, JSON.stringify(searchState));
+    const { searchText: tabSearchText, ...sharedState } = searchState;
+    localStorage.setItem(SEARCH_STATE_KEY, JSON.stringify(sharedState));
+    try {
+      sessionStorage.setItem(TAB_SEARCH_TEXT_KEY, tabSearchText);
+    } catch {
+      // Storage can be unavailable in restricted browser contexts.
+    }
   }, [searchState]);
 
   // Compute if filters match initial defaults (order-insensitive)

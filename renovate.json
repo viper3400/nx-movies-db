@@ -50,6 +50,15 @@
       ]
     },
     {
+      "description": "Keep Storybook on v10 until Nx Storybook and test-runner support v11",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "/^storybook$/",
+        "/^@storybook\\//"
+      ],
+      "allowedVersions": "<11"
+    },
+    {
       "groupName": "g: prisma",
       "automerge": false,
       "matchPackageNames": ["/^@prisma//", "/^prisma$/"]

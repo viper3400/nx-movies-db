@@ -20,6 +20,7 @@
     {
       "matchUpdateTypes": ["minor", "patch"],
       "matchDepTypes": ["devDependencies"],
+      "labels": ["deps", "automerge"],
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true

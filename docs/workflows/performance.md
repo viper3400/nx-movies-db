@@ -31,7 +31,8 @@ The production-read profile uses the same read-only operation mix, but is fixed 
 
 - Install [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/).
 - Start `movies-service` with the database under test and the same application build and environment for every run.
-- Use the same `seed/videodb.sql` data, schema, indexes, database engine version, and relevant database configuration for both servers.
+- Use the same `seed/videodb-data.sql` fixtures, Prisma-migrated schema, indexes,
+  database engine version, and relevant database configuration for both servers.
 - Obtain a short-lived JWT for a dedicated benchmark identity. The JWT must have issuer `movie-database` and be accepted by the service. Keep it in a secret store or shell environment; do not commit it or include it in labels.
 
 The current service verifies JWTs but does not authorize GraphQL operations by role. The benchmark contains only fixed GraphQL queries; do not replace them with mutations when using the production profile.

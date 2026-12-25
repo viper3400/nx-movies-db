@@ -40,6 +40,7 @@ jobs:
               - 'libs/movies-graphql-lib/**'
               - 'apps/movies-service/**'
               - 'development-db/**'
+              - 'tools/db-bootstrap.sh'
               - 'seed/**'
               - 'package.json'
               - 'package-lock.json'
@@ -54,6 +55,7 @@ jobs:
               - 'libs/shared-ui/**'
               - 'libs/shared-types/**'
               - 'development-db/**'
+              - 'tools/db-bootstrap.sh'
               - 'seed/**'
               - 'package.json'
               - 'package-lock.json'
@@ -172,8 +174,9 @@ jobs:
 
       - run: npm ci
 
-      - name: Start development DB (docker-compose)
+      - name: Bootstrap DB with migrations and fixtures
         env:
+          CONTAINER_RUNTIME: docker
           MYSQL_DATABASE: videodb
           MYSQL_ROOT_PASSWORD: password
           DATABASE_HOST: 127.0.0.1
@@ -181,19 +184,11 @@ jobs:
           DATABASE_PASSWORD: password
           DATABASE_PORT: 7200
           DATABASE_NAME: videodb
+        run: npm run db:start
+
+      - name: Verify seeded DB state
         run: |
-          docker compose -f development-db/docker-compose.ci.yaml up -d movies-service-db
-          # Wait for MySQL to be healthy
           CID=$(docker compose -f development-db/docker-compose.ci.yaml ps -q movies-service-db)
-          echo "Waiting for DB to become healthy..."
-          for i in {1..120}; do
-            STATUS=$(docker inspect -f '{{json .State.Health.Status}}' "$CID" | tr -d '"')
-            if [ "$STATUS" = "healthy" ]; then
-              echo "DB healthy"; break; fi
-            echo "Current status: $STATUS"; sleep 2;
-          done
-          if [ "$STATUS" != "healthy" ]; then
-            echo "DB did not become healthy in time"; docker logs "$CID"; exit 1; fi
           echo "Dumping initial DB state for debugging..."
           docker exec "$CID" mysql -uroot -ppassword -e "SELECT COUNT(*) AS usersettings_rows FROM videodb.homewebbridge_usermoviesettings;"
           docker exec "$CID" mysql -uroot -ppassword -e "SELECT COUNT(*) AS inventory_rows FROM videodb.homewebbridge_inventory;"
@@ -232,20 +227,12 @@ jobs:
           cache: 'npm'
       - run: npm ci
 
-      - name: Start MySQL (docker-compose)
+      - name: Bootstrap DB with migrations and fixtures
         env:
+          CONTAINER_RUNTIME: docker
           MYSQL_DATABASE: videodb
           MYSQL_ROOT_PASSWORD: password
-        run: |
-          docker compose -f development-db/docker-compose.ci.yaml up -d movies-service-db
-          CID=$(docker compose -f development-db/docker-compose.ci.yaml ps -q movies-service-db)
-          echo "Waiting for DB to become healthy..."
-          for i in {1..120}; do
-            STATUS=$(docker inspect -f '{{json .State.Health.Status}}' "$CID" | tr -d '"')
-            if [ "$STATUS" = "healthy" ]; then echo "DB healthy"; break; fi
-            echo "Current status: $STATUS"; sleep 2;
-          done
-          if [ "$STATUS" != "healthy" ]; then echo "DB not healthy"; docker logs "$CID"; exit 1; fi
+        run: npm run db:start
 
       - name: Build and start movies-service (GraphQL)
         env:

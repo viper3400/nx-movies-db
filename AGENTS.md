@@ -109,7 +109,8 @@ Notes:
 - GraphQL schema work lives in `libs/movies-graphql-lib/src/lib/graphql`.
 - Prisma access functions live in `libs/movies-prisma-lib/src/lib`.
 - The Prisma schema is `libs/movies-prisma-lib/prisma/prisma.schema`.
-- The development database is seeded from `seed/videodb.sql` through Docker Compose files under `development-db`.
+- The development database is bootstrapped by `npm run db:start`: Prisma
+  migrations run first, then `seed/videodb-data.sql` is loaded as fixtures.
 - DB-backed tests usually need:
   - `DATABASE_URL`
   - `DATABASE_HOST`

@@ -6,17 +6,16 @@ services:
       - MYSQL_DATABASE=${MYSQL_DATABASE}
     image: mysql:8.4
     ports:
-      - "7200:3306"
+      - "${MYSQL_PORT:-7200}:3306"
     volumes:
-     - ./db:/var/lib/mysql
-     - ./../seed:/docker-entrypoint-initdb.d/  # Mount backup SQL file
+      - ./db:/var/lib/mysql
     user: mysql
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
       interval: 10s   # Check every 10 seconds
       timeout: 5s
       retries: 5      # Retry up to 5 times before considering the service unhealthy
-      start_period: 50s  # Allow up to 30s for MySQL to initialize
+      start_period: 50s
 
   phpmyadmin:
     depends_on:

@@ -5,9 +5,7 @@ services:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-password}
       - MYSQL_DATABASE=${MYSQL_DATABASE:-videodb}
     ports:
-      - "7200:3306"
-    volumes:
-      - ./../seed:/docker-entrypoint-initdb.d/
+      - "${MYSQL_PORT:-7200}:3306"
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
       interval: 10s

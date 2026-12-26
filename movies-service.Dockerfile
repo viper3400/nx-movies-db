@@ -11,6 +11,8 @@ WORKDIR /app
 # Install dependencies based on the preferred package manager
 COPY ./dist/apps/movies-service/package*.json ./
 RUN npm ci
+# Keep these CLI/runtime versions aligned with the workspace lockfile.
+RUN npm install --no-save --package-lock=false prisma@7.10.1 dotenv@18.0.0
 #COPY ./node_modules/.prisma ./node_modules/.prisma
 
 # Production image, copy all the files and run next
@@ -30,6 +32,8 @@ RUN adduser --system --uid 1001 nextjs
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --chown=nextjs:nodejs ./dist/apps/movies-service .
+COPY --chown=nextjs:nodejs ./libs/movies-prisma-lib/prisma.config.ts ./libs/movies-prisma-lib/prisma.config.ts
+COPY --chown=nextjs:nodejs ./libs/movies-prisma-lib/prisma ./libs/movies-prisma-lib/prisma
 
 USER nextjs
 

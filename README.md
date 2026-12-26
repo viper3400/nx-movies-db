@@ -66,24 +66,31 @@ Production access is controlled by `videodb_users.email`. To use a real OAuth pr
 npm run db:start:local
 ```
 
-MySQL runs this optional local SQL file after the normal `seed/videodb.sql` import. To apply it again after a previous seed, recreate the database first with `npm run db:stop`.
+The first `npm run db:start:local` applies Prisma migrations, loads the
+committed data-only fixtures, then runs this optional SQL file. Existing
+databases are not re-seeded; to initialize a fresh local database, back up
+anything you need and run `npm run db:stop` before starting it again.
 # Setting Up the Development Database
 
-This project includes a development database located in the `./seed` folder, which can be deployed to a MySQL database using the `docker-compose` file found in the `./development-db` folder.
+The database schema is managed by Prisma Migrate. `npm run db:start` starts
+MySQL, applies committed migrations, and loads `seed/videodb-data.sql` on first
+initialization. The original `seed/videodb.sql` remains the full legacy SQL
+dump; its table definitions are not used for bootstrap.
 
-Please make sure, ports 7200 and 7300 are available on your system or modify the `docker-compose.yaml`.
+Set `MYSQL_DATABASE` and `MYSQL_ROOT_PASSWORD` as needed, then run bootstrap
+from the repository root. The default host port is `7200`; override it with
+`MYSQL_PORT`. The default container runtime is Podman; set
+`CONTAINER_RUNTIME=docker` to use Docker Compose:
 
-To run the example database, you need to provide at least the following environment variables:
-
-```
-MYSQL_DATABASE="db-name"
-MYSQL_ROOT_PASSWORD="secret"
-```
-
-It is recommended to create an `.env` file in the `./development-db` folder to store these variables. Then, from the `./development-db` directory, run the following command:
-
-```
-docker-compose --env-file .env up
+```bash
+npm run db:start
 ```
 
-In addition to the MySQL container, a phpMyAdmin container is also included. To access it, open a web browser and navigate to `http://localhost:7300`. Use the username `root` and the password specified in your environment variable to log in to your database.
+If a database already has tables but no Prisma migration history, bootstrap
+stops without changing it. Back up and reset the local database explicitly, or
+review and baseline it separately. Re-running bootstrap applies pending
+migrations but does not reload fixtures into an existing migrated database.
+
+The root `db:start` command starts only MySQL. The separate
+`development-db/docker-compose.yaml` file also defines phpMyAdmin on port
+`7300`; it does not load the seed SQL or replace the migration-first bootstrap.

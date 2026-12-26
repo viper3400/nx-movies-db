@@ -8,7 +8,8 @@ Use this when changing the Prisma schema, generated Prisma client, database acce
 - Database access functions: `libs/movies-prisma-lib/src/lib`.
 - Prisma client setup: `libs/movies-prisma-lib/src/prismaclient.ts`.
 - Prisma test setup: `libs/movies-prisma-lib/jest.setup.ts`.
-- Seed database: `seed/videodb.sql`.
+- Data-only test fixtures: `seed/videodb-data.sql`. The full legacy dump is
+  retained at `seed/videodb.sql`; bootstrap no longer imports its schema.
 
 ## Generated Files
 

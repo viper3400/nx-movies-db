@@ -6,7 +6,8 @@ Use this when running browser e2e tests or checking changes across the database,
 
 The local e2e stack has four moving parts:
 
-- MySQL test database from `development-db/docker-compose.ci.yaml`.
+- MySQL test database from `development-db/docker-compose.ci.yaml`, bootstrapped
+  by `npm run db:start` (migrations first, data fixtures second).
 - GraphQL service from `movies-service`.
 - Next.js UI from `movies-ui`.
 - Playwright tests from `apps/movies-ui/e2e`.

@@ -39,6 +39,8 @@ jobs:
               - 'libs/movies-prisma-lib/**'
               - 'libs/movies-graphql-lib/**'
               - 'apps/movies-service/**'
+              - 'movies-service.Dockerfile'
+              - 'staging/docker-compose.yaml'
               - 'development-db/**'
               - 'tools/db-bootstrap.sh'
               - 'seed/**'
@@ -50,6 +52,8 @@ jobs:
             e2e:
               - 'apps/movies-ui/**'
               - 'apps/movies-service/**'
+              - 'movies-service.Dockerfile'
+              - 'staging/docker-compose.yaml'
               - 'libs/movies-graphql-lib/**'
               - 'libs/movies-prisma-lib/**'
               - 'libs/shared-ui/**'

@@ -1,0 +1,2 @@
+zensical>=0.1.8,<0.2
+mike @ git+https://github.com/squidfunk/mike.git

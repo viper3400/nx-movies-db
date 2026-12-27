@@ -49,6 +49,16 @@ The legacy MySQL schema uses many `videodb_*` and `video` names. Do not rename b
 
 See `docs/workflows/e2e.md` for the Docker Compose startup flow used by local e2e tests.
 
+The CI `Database migration paths` job is gated by DB-related file changes. It
+checks fresh installation and, once multiple migrations exist, starts from each
+historical migration prefix, adds representative data, deploys all remaining
+migrations, and verifies migration completion and data preservation. This also
+covers direct upgrades that skip intermediate application releases because
+Prisma deploys the complete pending migration chain. With only one migration,
+CI can verify fresh creation but there is not yet a prior schema version to
+upgrade from. Preserve this coverage when changing migrations, DB bootstrap, or
+the CI `db` path filter.
+
 ## Useful Commands
 
 ```bash

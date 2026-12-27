@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent, useRef } from "react";
-import { getMovieSuggestions, getMovies, MovieSuggestion } from "../app/services/actions";
+import { getMovieSuggestions, getMovies, getUserSearchPreferences, saveUserSearchPreferences, MovieSuggestion } from "../app/services/actions";
 import { Movie, moviesSearchInitialFilters } from "../interfaces";
 import { DeleteMode, MovieSearchFilters } from "@nx-movies-db/shared-ui";
 import { PressEvent } from "@heroui/react";
@@ -27,6 +27,11 @@ type SearchState = {
   searchText: string;
   recentRandomMovieIds: string[];
   autocompleteEnabled: boolean;
+};
+
+const parseFilters = (value: unknown): MovieSearchFilters | undefined => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  return { ...moviesSearchInitialFilters, ...(value as Partial<MovieSearchFilters>) };
 };
 
 type LastSearch = {
@@ -75,33 +80,28 @@ export function useMovieSearch({
     filterForMediaTypes: [...(f.filterForMediaTypes ?? [])].sort(),
     filterForGenres: [...(f.filterForGenres ?? [])].sort(),
   });
-  // Restore shared preferences from localStorage and active search text per tab.
+  // Search text/history remain browser-local; filters are loaded per user from the database.
+  const legacyPreferencesRef = useRef<any>(null);
   const [searchState, setSearchState] = useState<SearchState>(() => {
-    const stored = localStorage.getItem(SEARCH_STATE_KEY);
     let tabSearchText = "";
+    let stored: any;
     try {
+      stored = JSON.parse(localStorage.getItem(SEARCH_STATE_KEY) ?? "null");
+      legacyPreferencesRef.current = stored;
       tabSearchText = sessionStorage.getItem(TAB_SEARCH_TEXT_KEY) ?? "";
     } catch {
       // Storage can be unavailable in restricted browser contexts.
     }
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        const merged: MovieSearchFilters = { ...moviesSearchInitialFilters, ...parsed.filters };
-        return {
-          filters: normalizeFilters(merged),
-          searchText: tabSearchText,
-          recentRandomMovieIds: Array.isArray(parsed.recentRandomMovieIds)
-            ? parsed.recentRandomMovieIds.map((id: string | number) => String(id))
-            : [],
-          autocompleteEnabled: parsed.autocompleteEnabled !== false,
-        };
-      } catch {
-        // ignore
-      }
-    }
-    return { filters: normalizeFilters(moviesSearchInitialFilters), searchText: tabSearchText, recentRandomMovieIds: [], autocompleteEnabled: true };
+    return {
+      filters: normalizeFilters(moviesSearchInitialFilters),
+      searchText: tabSearchText,
+      recentRandomMovieIds: Array.isArray(stored?.recentRandomMovieIds)
+        ? stored.recentRandomMovieIds.map((id: string | number) => String(id))
+        : [],
+      autocompleteEnabled: stored?.autocompleteEnabled !== false,
+    };
   });
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
 
   const { filters, searchText, recentRandomMovieIds, autocompleteEnabled } = searchState;
   const [searchResult, setSearchResult] = useState<Movie[]>();
@@ -133,16 +133,65 @@ export function useMovieSearch({
     loadingRef.current = loading;
   }, [loading]);
 
-  // Persist shared preferences and this tab's active search independently.
   useEffect(() => {
-    const { searchText: tabSearchText, ...sharedState } = searchState;
-    localStorage.setItem(SEARCH_STATE_KEY, JSON.stringify(sharedState));
+    let active = true;
+    setPreferencesLoaded(false);
+    void getUserSearchPreferences(session.userName).then((stored) => {
+      if (!active) return;
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          const filters = parseFilters(parsed?.filters ?? parsed);
+          if (filters) setSearchState((prev) => ({ ...prev, filters: normalizeFilters(filters) }));
+          if (typeof parsed?.autocompleteEnabled === "boolean") {
+            setSearchState((prev) => ({ ...prev, autocompleteEnabled: parsed.autocompleteEnabled }));
+          }
+        } catch {
+          // Ignore malformed persisted preferences and use the app defaults.
+        }
+      } else {
+        // One-time migration for users who already have browser-stored filters.
+        try {
+          const legacyState = legacyPreferencesRef.current;
+          const legacy = parseFilters(legacyState?.filters);
+          if (legacy) setSearchState((prev) => ({ ...prev, filters: normalizeFilters(legacy) }));
+          if (typeof legacyState?.autocompleteEnabled === "boolean") {
+            setSearchState((prev) => ({ ...prev, autocompleteEnabled: legacyState.autocompleteEnabled }));
+          }
+        } catch {
+          // Ignore malformed legacy state.
+        }
+      }
+      setPreferencesLoaded(true);
+    }).catch(() => {
+      if (active) setPreferencesLoaded(true);
+    });
+    return () => { active = false; };
+  }, [session.userName]);
+
+  // Keep non-filter conveniences local, while filter preferences live in the database.
+  useEffect(() => {
+    const {
+      searchText: tabSearchText,
+      filters: _filters,
+      autocompleteEnabled: _autocompleteEnabled,
+      ...localState
+    } = searchState;
+    localStorage.setItem(SEARCH_STATE_KEY, JSON.stringify(localState));
     try {
       sessionStorage.setItem(TAB_SEARCH_TEXT_KEY, tabSearchText);
     } catch {
       // Storage can be unavailable in restricted browser contexts.
     }
   }, [searchState]);
+
+  useEffect(() => {
+    if (preferencesLoaded) {
+      void saveUserSearchPreferences(session.userName, JSON.stringify({ filters, autocompleteEnabled })).catch((error) => {
+        console.error("Failed to save user search preferences", error);
+      });
+    }
+  }, [filters, autocompleteEnabled, preferencesLoaded, session.userName]);
 
   // Compute if filters match initial defaults (order-insensitive)
   useEffect(() => {
@@ -374,6 +423,7 @@ export function useMovieSearch({
     setAutocompleteEnabled,
     filters,
     setFilters,
+    preferencesLoaded,
     isDefaultFilter,
     handleSearchSubmit,
     handleSuggestionSelect,

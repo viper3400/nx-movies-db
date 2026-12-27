@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "@serenity-js/playwright-test";
 import { Ensure, equals, includes, isPresent, not } from "@serenity-js/assertions";
 import { Duration, Task, Wait } from "@serenity-js/core";
@@ -17,12 +17,17 @@ import {
 } from "@serenity-js/web";
 
 const Collection = {
+  preferencesLoaded: PageElement.located(By.css("[data-user-preferences-loaded='true']"))
+    .describedAs("saved search preferences"),
   searchField: PageElement.located(By.css("[data-testid='MovieSearchField']"))
     .describedAs("collection search"),
   filterButton: PageElement.located(By.css("[data-testid='FilterDrawer']"))
     .describedAs("collection filters"),
   stackPreference: PageElement.located(By.css("[data-testid='stack-tv-seasons-switch']"))
     .describedAs("TV season stacking preference"),
+  selectedStackPreference: PageElement.located(
+    By.css("[data-testid='stack-tv-seasons-switch'][data-selected='true']"),
+  ).describedAs("enabled TV season stacking preference"),
   applyFilters: PageElement.located(By.css("[data-testid='filter-drawer-apply']"))
     .describedAs("apply filter settings"),
   stack: PageElement.located(By.css("[data-testid='series-stack']"))
@@ -73,21 +78,41 @@ const defaultSearchFilters = {
 };
 
 async function setSearchPreferences(page: Page, stackTvSeasons?: boolean) {
-  await page.addInitScript(({ stackingPreference, baseFilters }) => {
-    if (localStorage.getItem("moviesSearchState")) {
-      return;
-    }
-    const filters = { ...baseFilters };
-    if (stackingPreference !== undefined) {
-      Object.assign(filters, { stackTvSeasons: stackingPreference });
-    }
-    localStorage.setItem("moviesSearchState", JSON.stringify({
-      filters,
-      searchText: "",
-      recentRandomMovieIds: [],
-      autocompleteEnabled: false,
-    }));
-  }, { stackingPreference: stackTvSeasons, baseFilters: defaultSearchFilters });
+  const filters = { ...defaultSearchFilters, ...(stackTvSeasons === undefined ? {} : { stackTvSeasons }) };
+  const response = await page.request.post("/api/graphql-proxy", {
+    data: {
+      query: `
+        mutation SaveSearchPreferences($userName: String!, $filters: String!) {
+          saveUserSearchPreferences(userName: $userName, filters: $filters)
+        }
+      `,
+      variables: {
+        userName: "Tester",
+        filters: JSON.stringify({ filters, autocompleteEnabled: false }),
+      },
+    },
+  });
+  if (!response.ok()) throw new Error(`Failed to save collection search preferences: HTTP ${response.status()}`);
+  const body = await response.json();
+  if (body.errors) throw new Error(`Could not save collection search preferences: ${JSON.stringify(body.errors)}`);
+}
+
+async function readSearchPreferences(page: Page): Promise<{ filters: Record<string, unknown>; autocompleteEnabled: boolean } | undefined> {
+  const response = await page.request.post("/api/graphql-proxy", {
+    data: {
+      query: `
+        query UserSearchPreferences($userName: String!) {
+          userSearchPreferences(userName: $userName)
+        }
+      `,
+      variables: { userName: "Tester" },
+    },
+  });
+  if (!response.ok()) throw new Error(`Failed to read collection search preferences: HTTP ${response.status()}`);
+  const body = await response.json();
+  if (body.errors) throw new Error(`Could not read collection search preferences: ${JSON.stringify(body.errors)}`);
+  const value = body.data?.userSearchPreferences;
+  return value ? JSON.parse(value) : undefined;
 }
 
 async function addTvSeasonToCollection(page: Page, {
@@ -156,8 +181,8 @@ async function addTvSeasonToCollection(page: Page, {
 async function seedSeries(page: Page, token: number) {
   const title = `The Meridian Archives (seed ${token})`;
   const seasons: string[] = [];
-  const diskToken = Math.floor(token / 10);
-  const diskPrefix = String(Math.floor(diskToken / 100) % 100).padStart(2, "0");
+  const diskToken = token % 10_000;
+  const diskPrefix = String(Math.floor(diskToken / 100)).padStart(2, "0");
   const diskSuffix = String(diskToken % 100).padStart(2, "0");
   for (const season of [1, 2, 3]) {
     seasons.push(await addTvSeasonToCollection(page, {
@@ -186,6 +211,7 @@ test.describe("TV season collection stacking", () => {
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(Collection.searchField, isVisible()),
+      Wait.until(Collection.preferencesLoaded, isVisible()),
       SearchesFor(title),
       SubmitsCollectionSearch(),
       Wait.upTo(Duration.ofSeconds(10)).until(Collection.stackToggle, isVisible()),
@@ -212,6 +238,7 @@ test.describe("TV season collection stacking", () => {
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(Collection.searchField, isVisible()),
+      Wait.until(Collection.preferencesLoaded, isVisible()),
       SearchesFor(title),
       SubmitsCollectionSearch(),
       Wait.upTo(Duration.ofSeconds(10)).until(Collection.stackToggle, isVisible()),
@@ -227,20 +254,17 @@ test.describe("TV season collection stacking", () => {
       Ensure.that(Collection.stackToggleOnPage, not(isPresent())),
     );
 
-    // Reload the collection so the assertion verifies the saved preference,
-    // rather than relying on an in-memory search state surviving navigation.
-    await page.waitForFunction(() => {
-      const state = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");
-      return state.filters?.stackTvSeasons === false;
-    });
+    // Verify the database-backed setting, not a browser-local copy.
+    await expect.poll(async () => (await readSearchPreferences(page))?.filters.stackTvSeasons).toBe(false);
     await page.reload();
     await actor.attemptsTo(
       Wait.until(Collection.searchField, isVisible()),
+      Wait.until(Collection.preferencesLoaded, isVisible()),
     );
-    const persistedStackingPreference = await page.evaluate(() => {
-      const state = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");
-      return state.filters?.stackTvSeasons;
-    });
-    await actor.attemptsTo(Ensure.that(persistedStackingPreference, equals(false)));
+    await actor.attemptsTo(
+      OpensCollectionFilters(),
+      Wait.upTo(Duration.ofSeconds(5)).until(Collection.stackPreference, isVisible()),
+      Ensure.that(Collection.selectedStackPreference, not(isPresent())),
+    );
   });
 });

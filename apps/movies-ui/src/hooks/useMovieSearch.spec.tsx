@@ -1,15 +1,19 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { getMovieSuggestions, getMovies } from "../app/services/actions";
+import { getMovieSuggestions, getMovies, getUserSearchPreferences, saveUserSearchPreferences } from "../app/services/actions";
 import { moviesSearchInitialFilters } from "../interfaces";
 import { useMovieSearch } from "./useMovieSearch";
 
 jest.mock("../app/services/actions", () => ({
   getMovies: jest.fn(),
   getMovieSuggestions: jest.fn(),
+  getUserSearchPreferences: jest.fn(),
+  saveUserSearchPreferences: jest.fn(),
 }));
 
 const getMoviesMock = getMovies as jest.MockedFunction<typeof getMovies>;
 const getMovieSuggestionsMock = getMovieSuggestions as jest.MockedFunction<typeof getMovieSuggestions>;
+const getUserSearchPreferencesMock = getUserSearchPreferences as jest.MockedFunction<typeof getUserSearchPreferences>;
+const saveUserSearchPreferencesMock = saveUserSearchPreferences as jest.MockedFunction<typeof saveUserSearchPreferences>;
 
 const makeMovie = (id: string | number) => ({
   id,
@@ -31,6 +35,29 @@ describe("useMovieSearch", () => {
     localStorage.clear();
     sessionStorage.clear();
     jest.clearAllMocks();
+    getUserSearchPreferencesMock.mockResolvedValue(undefined);
+    saveUserSearchPreferencesMock.mockResolvedValue();
+  });
+
+  it("loads and persists filters for the active user through the preferences API", async () => {
+    const storedFilters = { ...moviesSearchInitialFilters, filterForFavorites: true };
+    const storedPreferences = { filters: storedFilters, autocompleteEnabled: false };
+    getUserSearchPreferencesMock.mockResolvedValueOnce(JSON.stringify(storedPreferences));
+
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+    }));
+
+    await waitFor(() => expect(result.current.filters.filterForFavorites).toBe(true));
+    expect(result.current.autocompleteEnabled).toBe(false);
+    await waitFor(() => expect(saveUserSearchPreferencesMock).toHaveBeenCalledWith(
+      session.userName,
+      JSON.stringify(storedPreferences),
+    ));
+    expect(localStorage.getItem("moviesSearchState")).not.toContain("filterForFavorites");
+    expect(localStorage.getItem("moviesSearchState")).not.toContain("autocompleteEnabled");
   });
 
   it("should persist recent random history and send it on the next random search", async () => {
@@ -167,7 +194,10 @@ describe("useMovieSearch", () => {
     act(() => result.current.setAutocompleteEnabled(true));
     await act(async () => jest.advanceTimersByTimeAsync(250));
     expect(getMovieSuggestionsMock).toHaveBeenCalledWith(expect.objectContaining({ query: "ma" }));
-    expect(JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}").autocompleteEnabled).toBe(true);
+    await waitFor(() => expect(saveUserSearchPreferencesMock).toHaveBeenCalledWith(
+      session.userName,
+      JSON.stringify({ filters: moviesSearchInitialFilters, autocompleteEnabled: true }),
+    ));
     jest.useRealTimers();
   });
 

@@ -401,6 +401,7 @@ export const ModelName = {
   homewebbridge_inventorydata: 'homewebbridge_inventorydata',
   homewebbridge_usermoviesettings: 'homewebbridge_usermoviesettings',
   homewebbridge_userseen: 'homewebbridge_userseen',
+  movies_user_search_preferences: 'movies_user_search_preferences',
   videodb_actors: 'videodb_actors',
   videodb_genres: 'videodb_genres',
   videodb_mediatypes: 'videodb_mediatypes',
@@ -422,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "homewebbridge_inventory" | "homewebbridge_inventorydata" | "homewebbridge_usermoviesettings" | "homewebbridge_userseen" | "videodb_actors" | "videodb_genres" | "videodb_mediatypes" | "videodb_users" | "videodb_videodata" | "videodb_videogenre"
+    modelProps: "homewebbridge_inventory" | "homewebbridge_inventorydata" | "homewebbridge_usermoviesettings" | "homewebbridge_userseen" | "movies_user_search_preferences" | "videodb_actors" | "videodb_genres" | "videodb_mediatypes" | "videodb_users" | "videodb_videodata" | "videodb_videogenre"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -687,6 +688,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.homewebbridge_userseenCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.Homewebbridge_userseenCountAggregateOutputType> | number
+        }
+      }
+    }
+    movies_user_search_preferences: {
+      payload: Prisma.$movies_user_search_preferencesPayload<ExtArgs>
+      fields: Prisma.movies_user_search_preferencesFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.movies_user_search_preferencesFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.movies_user_search_preferencesFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>
+        }
+        findFirst: {
+          args: Prisma.movies_user_search_preferencesFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.movies_user_search_preferencesFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>
+        }
+        findMany: {
+          args: Prisma.movies_user_search_preferencesFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>[]
+        }
+        create: {
+          args: Prisma.movies_user_search_preferencesCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>
+        }
+        createMany: {
+          args: Prisma.movies_user_search_preferencesCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.movies_user_search_preferencesDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>
+        }
+        update: {
+          args: Prisma.movies_user_search_preferencesUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>
+        }
+        deleteMany: {
+          args: Prisma.movies_user_search_preferencesDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.movies_user_search_preferencesUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.movies_user_search_preferencesUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$movies_user_search_preferencesPayload>
+        }
+        aggregate: {
+          args: Prisma.Movies_user_search_preferencesAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMovies_user_search_preferences>
+        }
+        groupBy: {
+          args: Prisma.movies_user_search_preferencesGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Movies_user_search_preferencesGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.movies_user_search_preferencesCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Movies_user_search_preferencesCountAggregateOutputType> | number
         }
       }
     }
@@ -1169,6 +1236,14 @@ export const Homewebbridge_userseenScalarFieldEnum = {
 export type Homewebbridge_userseenScalarFieldEnum = (typeof Homewebbridge_userseenScalarFieldEnum)[keyof typeof Homewebbridge_userseenScalarFieldEnum]
 
 
+export const Movies_user_search_preferencesScalarFieldEnum = {
+  userName: 'userName',
+  filters: 'filters'
+} as const
+
+export type Movies_user_search_preferencesScalarFieldEnum = (typeof Movies_user_search_preferencesScalarFieldEnum)[keyof typeof Movies_user_search_preferencesScalarFieldEnum]
+
+
 export const Videodb_actorsScalarFieldEnum = {
   name: 'name',
   actorid: 'actorid',
@@ -1298,6 +1373,14 @@ export const homewebbridge_userseenOrderByRelevanceFieldEnum = {
 } as const
 
 export type homewebbridge_userseenOrderByRelevanceFieldEnum = (typeof homewebbridge_userseenOrderByRelevanceFieldEnum)[keyof typeof homewebbridge_userseenOrderByRelevanceFieldEnum]
+
+
+export const movies_user_search_preferencesOrderByRelevanceFieldEnum = {
+  userName: 'userName',
+  filters: 'filters'
+} as const
+
+export type movies_user_search_preferencesOrderByRelevanceFieldEnum = (typeof movies_user_search_preferencesOrderByRelevanceFieldEnum)[keyof typeof movies_user_search_preferencesOrderByRelevanceFieldEnum]
 
 
 export const videodb_actorsOrderByRelevanceFieldEnum = {
@@ -1562,6 +1645,7 @@ export type GlobalOmitConfig = {
   homewebbridge_inventorydata?: Prisma.homewebbridge_inventorydataOmit
   homewebbridge_usermoviesettings?: Prisma.homewebbridge_usermoviesettingsOmit
   homewebbridge_userseen?: Prisma.homewebbridge_userseenOmit
+  movies_user_search_preferences?: Prisma.movies_user_search_preferencesOmit
   videodb_actors?: Prisma.videodb_actorsOmit
   videodb_genres?: Prisma.videodb_genresOmit
   videodb_mediatypes?: Prisma.videodb_mediatypesOmit

@@ -60,6 +60,11 @@ export type homewebbridge_usermoviesettings = Prisma.homewebbridge_usermoviesett
  */
 export type homewebbridge_userseen = Prisma.homewebbridge_userseenModel
 /**
+ * Model movies_user_search_preferences
+ * 
+ */
+export type movies_user_search_preferences = Prisma.movies_user_search_preferencesModel
+/**
  * Model videodb_actors
  * 
  */

@@ -37,6 +37,7 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
     setAutocompleteEnabled,
     filters,
     setFilters,
+    preferencesLoaded,
     handleSearchSubmit,
     handleSuggestionSelect,
     handleRandomSearchRequest,
@@ -53,7 +54,7 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" data-user-preferences-loaded={preferencesLoaded ? "true" : "false"}>
       <div className="-mx-2 sticky z-40 shrink-0 bg-background/95 px-2 pt-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="mx-2 border-b border-default">
           <SearchForm

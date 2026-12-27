@@ -51,6 +51,11 @@ model homewebbridge_userseen {
   video videodb_videodata @relation(fields: [vdb_videoid], references: [id])
 }
 
+model movies_user_search_preferences {
+  userName String @id @db.VarChar(255)
+  filters  String @db.Text
+}
+
 model videodb_actors {
   name    String   @id @db.VarChar(255)
   actorid String   @default("") @db.VarChar(15)

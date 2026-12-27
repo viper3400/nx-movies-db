@@ -60,32 +60,29 @@ export function FilterDrawer(
     }));
 
   return (
-    <>
-
-      <Button
-        data-testid={dataTestId}
-        size="lg"
-        variant="outline"
-        onPress={handleOpen}
-      >
-        {isDefaultFilter ? (
-          <Tune />
-        ) : (
-          <span className="relative inline-flex">
+    <Drawer isOpen={isOpen} onOpenChange={setIsOpen}>
+      <>
+        <Button
+          data-testid={dataTestId}
+          size="lg"
+          variant="outline"
+          onPress={handleOpen}
+        >
+          {isDefaultFilter ? (
             <Tune />
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-0.5 -right-1 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background"
-            />
-          </span>
-        )}
-        Filter
-      </Button>
+          ) : (
+            <span className="relative inline-flex">
+              <Tune />
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-0.5 -right-1 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background"
+              />
+            </span>
+          )}
+          Filter
+        </Button>
 
-      <Drawer>
         <Drawer.Backdrop
-          isOpen={isOpen}
-          onOpenChange={setIsOpen}
           className="z-[80]"
         >
           <Drawer.Content
@@ -148,6 +145,7 @@ export function FilterDrawer(
                         <Accordion.Panel>
                           <Accordion.Body>
                             <CheckboxGroup
+                              aria-label={t("search.mediaTypeFilterLabel")}
                               name="media-types"
                               value={local.filterForMediaTypes}
                               onChange={updateMediaTypes}
@@ -194,6 +192,7 @@ export function FilterDrawer(
                         <Accordion.Panel>
                           <Accordion.Body>
                             <CheckboxGroup
+                              aria-label={t("search.genreFilterLabel")}
                               name="genres"
                               value={local.filterForGenres}
                               onChange={updateGenres}
@@ -237,6 +236,7 @@ export function FilterDrawer(
                         <Accordion.Panel>
                           <Accordion.Body>
                             <RadioGroup
+                              aria-label={t("search.tvSeriesFilterLabel")}
                               name="tv-series-mode"
                               value={local.tvSeriesMode}
                               onChange={updateTvSeriesMode}
@@ -297,6 +297,7 @@ export function FilterDrawer(
                         <Accordion.Panel>
                           <Accordion.Body>
                             <RadioGroup
+                              aria-label={t("search.deletedMoviesFilterLabel")}
                               name="delete-mode"
                               value={local.deleteMode}
                               onChange={updateDeleteMode}
@@ -380,8 +381,8 @@ export function FilterDrawer(
             </Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
-      </Drawer>
-    </>
+      </>
+    </Drawer>
   );
 }
 

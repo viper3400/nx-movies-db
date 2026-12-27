@@ -111,6 +111,11 @@ Notes:
 - The Prisma schema is `libs/movies-prisma-lib/prisma/prisma.schema`.
 - The development database is bootstrapped by `npm run db:start`: Prisma
   migrations run first, then `seed/videodb-data.sql` is loaded as fixtures.
+- Database migrations have a dedicated CI job, gated by the `db` path filter.
+  Keep `tools/test-db-migrations.sh` and that filter in sync with migration,
+  bootstrap, and fixture changes. The migration suite tests a clean install and,
+  as migration history grows, upgrades from every previous migration prefix with
+  representative data; direct-to-head runs cover skipped-version upgrades.
 - DB-backed tests usually need:
   - `DATABASE_URL`
   - `DATABASE_HOST`

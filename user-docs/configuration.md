@@ -39,9 +39,11 @@ For the repository's local database workflow, see the
 | `GITHUB_ID`, `GITHUB_SECRET` | OAuth application credentials for GitHub sign-in. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth application credentials for Google sign-in. |
 
-Configure at least one OAuth provider. Register the callback URL
-`<your public UI URL>/api/auth/callback/<provider>` with that provider (for
-example, `https://movies.example.com/api/auth/callback/github`).
+The current UI auth route requires credentials for both GitHub and Google to be
+set, even if you plan to sign in with only one provider. Register the callback
+URL `<your public UI URL>/api/auth/callback/<provider>` with each provider you
+intend to use (for example,
+`https://movies.example.com/api/auth/callback/github`).
 
 Sign-in is also restricted to email addresses present in the database's
 `videodb_users.email` records. Configuring an OAuth provider alone does not grant

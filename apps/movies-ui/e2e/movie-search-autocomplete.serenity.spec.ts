@@ -21,6 +21,9 @@ import {
  * speak in terms of a person searching their collection, rather than widgets.
  */
 const CollectionSearch = {
+  preferencesLoaded: PageElement.located(
+    By.css("[data-user-preferences-loaded='true']"),
+  ).describedAs("saved search preferences"),
   field: PageElement.located(
     By.css("[data-testid='MovieSearchField']"),
   ).describedAs("collection search"),
@@ -78,14 +81,25 @@ async function setStoredCollectionSearchPreferences(page: Page, {
   autocompleteEnabled?: boolean;
   tvSeriesMode?: "INCLUDE_TVSERIES" | "EXCLUDE_TVSERIES";
 } = {}) {
-  await page.addInitScript((state) => {
-    localStorage.setItem("moviesSearchState", JSON.stringify(state));
-  }, {
-    filters: { ...defaultFilters, tvSeriesMode },
-    searchText: "",
-    recentRandomMovieIds: [],
-    autocompleteEnabled,
+  const response = await page.request.post("/api/graphql-proxy", {
+    data: {
+      query: `
+        mutation SaveSearchPreferences($userName: String!, $filters: String!) {
+          saveUserSearchPreferences(userName: $userName, filters: $filters)
+        }
+      `,
+      variables: {
+        userName: "Tester",
+        filters: JSON.stringify({
+          filters: { ...defaultFilters, tvSeriesMode },
+          autocompleteEnabled,
+        }),
+      },
+    },
   });
+  if (!response.ok()) throw new Error(`Failed to save collection search preferences: HTTP ${response.status()}`);
+  const body = await response.json();
+  if (body.errors) throw new Error(`Could not save collection search preferences: ${JSON.stringify(body.errors)}`);
 }
 
 async function addMovieToCollection(page: Page, {
@@ -143,6 +157,9 @@ async function addMovieToCollection(page: Page, {
   return body.data.upsertVideoData.id as number;
 }
 
+const testDiskId = (prefix: number, token: number) =>
+  `R${String(Math.floor((token % 10_000) / 100)).padStart(2, "0")}F${prefix % 10}D${String(token % 100).padStart(2, "0")}`;
+
 /**
  * Pairwise-oriented matrix (with invalid combinations constrained):
  *
@@ -161,6 +178,7 @@ test.describe("Movie search autocomplete", () => {
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(CollectionSearch.field, isVisible()),
+      Wait.until(CollectionSearch.preferencesLoaded, isVisible()),
       SearchesFor("x"),
       Ensure.that(CollectionSearch.suggestions, not(isPresent())),
     );
@@ -169,13 +187,14 @@ test.describe("Movie search autocomplete", () => {
   test("keeps the actor on collection search after choosing a suggested movie with the keyboard", async ({ actorCalled, page }) => {
     const token = Date.now();
     const title = `The Keyboard Navigator (seed ${token})`;
-    const id = await addMovieToCollection(page, { title, diskId: `R31F${token % 100}D01` });
+    const id = await addMovieToCollection(page, { title, diskId: testDiskId(31, token) });
     await setStoredCollectionSearchPreferences(page);
     const actor = actorCalled("Kai");
 
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(CollectionSearch.field, isVisible()),
+      Wait.until(CollectionSearch.preferencesLoaded, isVisible()),
       SearchesFor(title),
       Wait.upTo(Duration.ofSeconds(5)).until(CollectionSearch.firstSuggestion, isVisible()),
       Ensure.that(Text.of(CollectionSearch.firstSuggestion), includes(title)),
@@ -189,13 +208,14 @@ test.describe("Movie search autocomplete", () => {
   test("shows a selected movie in collection search after choosing it with the mouse", async ({ actorCalled, page }) => {
     const token = Date.now();
     const title = `A Mouse Click Away (seed ${token})`;
-    const id = await addMovieToCollection(page, { title, diskId: `R32F${token % 100}D01` });
+    const id = await addMovieToCollection(page, { title, diskId: testDiskId(32, token) });
     await setStoredCollectionSearchPreferences(page);
     const actor = actorCalled("Mara");
 
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(CollectionSearch.field, isVisible()),
+      Wait.until(CollectionSearch.preferencesLoaded, isVisible()),
       SearchesFor(title),
       Wait.upTo(Duration.ofSeconds(5)).until(CollectionSearch.firstSuggestion, isVisible()),
       ChoosesTheFirstSuggestedMovieWithTheMouse(),
@@ -208,13 +228,14 @@ test.describe("Movie search autocomplete", () => {
   test("honours an active TV exclusion filter when finding suggestions", async ({ actorCalled, page }) => {
     const token = Date.now();
     const title = `The Hidden Television Series (seed ${token})`;
-    await addMovieToCollection(page, { title, diskId: `R33F${token % 100}D01`, isTv: true });
+    await addMovieToCollection(page, { title, diskId: testDiskId(33, token), isTv: true });
     await setStoredCollectionSearchPreferences(page, { tvSeriesMode: "EXCLUDE_TVSERIES" });
     const actor = actorCalled("Tara");
 
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(CollectionSearch.field, isVisible()),
+      Wait.until(CollectionSearch.preferencesLoaded, isVisible()),
       SearchesFor(title),
       Wait.upTo(Duration.ofSeconds(5)).until(CollectionSearch.noMatches, isVisible()),
     );
@@ -223,14 +244,18 @@ test.describe("Movie search autocomplete", () => {
   test("suppresses suggestions when disabled while retaining normal form search", async ({ actorCalled, page }) => {
     const token = Date.now();
     const title = `The Manually Found Movie (seed ${token})`;
-    const id = await addMovieToCollection(page, { title, diskId: `R34F${token % 100}D01` });
+    const id = await addMovieToCollection(page, { title, diskId: testDiskId(34, token) });
     await setStoredCollectionSearchPreferences(page, { autocompleteEnabled: false });
     const actor = actorCalled("Drew");
 
     await actor.attemptsTo(
       Navigate.to("/"),
       Wait.until(CollectionSearch.field, isVisible()),
-      Ensure.that(Attribute.called("aria-pressed").of(CollectionSearch.autocompleteSwitch), equals("false")),
+      Wait.until(CollectionSearch.preferencesLoaded, isVisible()),
+      Wait.upTo(Duration.ofSeconds(5)).until(
+        Attribute.called("aria-pressed").of(CollectionSearch.autocompleteSwitch),
+        equals("false"),
+      ),
       SearchesFor(title),
       Wait.upTo(Duration.ofSeconds(1)).until(CollectionSearch.suggestions, not(isPresent())),
       SubmitsTheCollectionSearch(),

@@ -423,6 +423,7 @@ export function useMovieSearch({
     setAutocompleteEnabled,
     filters,
     setFilters,
+    preferencesLoaded,
     isDefaultFilter,
     handleSearchSubmit,
     handleSuggestionSelect,

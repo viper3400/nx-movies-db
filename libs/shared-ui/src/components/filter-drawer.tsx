@@ -120,7 +120,7 @@ export function FilterDrawer(
                         </Switch.Content>
                       </Switch>
                     </div>
-                    <Accordion>
+                    <Accordion className="mt-4">
                       <Accordion.Item
                         id="1"
                         aria-label="local-mediatype-filter"

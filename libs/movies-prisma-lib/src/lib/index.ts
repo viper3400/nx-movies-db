@@ -11,6 +11,7 @@ export * from "./get-seen-dates";
 export * from "./get-seen-list";
 export * from "./get-user-by-email";
 export * from "./get-user-flags";
+export * from "./user-search-preferences";
 export * from "./get-videos";
 export * from "./movies-prisma-lib";
 export * from "./prisma-client";

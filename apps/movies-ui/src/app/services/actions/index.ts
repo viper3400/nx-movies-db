@@ -13,3 +13,4 @@ export * from "./upsertVideoData";
 export * from "./getNextDiskIdSuggestion";
 export * from "./tmdbMetadata";
 export * from "./tmdbMetadataMapper";
+export * from "./userSearchPreferences";

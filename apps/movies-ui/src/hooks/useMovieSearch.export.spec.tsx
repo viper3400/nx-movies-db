@@ -6,6 +6,8 @@ import { useMovieSearch } from "./useMovieSearch";
 jest.mock("../app/services/actions", () => ({
   getMovies: jest.fn(),
   getMovieSuggestions: jest.fn(),
+  getUserSearchPreferences: jest.fn().mockResolvedValue(undefined),
+  saveUserSearchPreferences: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock("../lib/movies-csv", () => ({

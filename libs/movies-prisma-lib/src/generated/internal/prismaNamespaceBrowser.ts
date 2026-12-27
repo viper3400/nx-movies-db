@@ -55,6 +55,7 @@ export const ModelName = {
   homewebbridge_inventorydata: 'homewebbridge_inventorydata',
   homewebbridge_usermoviesettings: 'homewebbridge_usermoviesettings',
   homewebbridge_userseen: 'homewebbridge_userseen',
+  movies_user_search_preferences: 'movies_user_search_preferences',
   videodb_actors: 'videodb_actors',
   videodb_genres: 'videodb_genres',
   videodb_mediatypes: 'videodb_mediatypes',
@@ -121,6 +122,14 @@ export const Homewebbridge_userseenScalarFieldEnum = {
 } as const
 
 export type Homewebbridge_userseenScalarFieldEnum = (typeof Homewebbridge_userseenScalarFieldEnum)[keyof typeof Homewebbridge_userseenScalarFieldEnum]
+
+
+export const Movies_user_search_preferencesScalarFieldEnum = {
+  userName: 'userName',
+  filters: 'filters'
+} as const
+
+export type Movies_user_search_preferencesScalarFieldEnum = (typeof Movies_user_search_preferencesScalarFieldEnum)[keyof typeof Movies_user_search_preferencesScalarFieldEnum]
 
 
 export const Videodb_actorsScalarFieldEnum = {
@@ -252,6 +261,14 @@ export const homewebbridge_userseenOrderByRelevanceFieldEnum = {
 } as const
 
 export type homewebbridge_userseenOrderByRelevanceFieldEnum = (typeof homewebbridge_userseenOrderByRelevanceFieldEnum)[keyof typeof homewebbridge_userseenOrderByRelevanceFieldEnum]
+
+
+export const movies_user_search_preferencesOrderByRelevanceFieldEnum = {
+  userName: 'userName',
+  filters: 'filters'
+} as const
+
+export type movies_user_search_preferencesOrderByRelevanceFieldEnum = (typeof movies_user_search_preferencesOrderByRelevanceFieldEnum)[keyof typeof movies_user_search_preferencesOrderByRelevanceFieldEnum]
 
 
 export const videodb_actorsOrderByRelevanceFieldEnum = {

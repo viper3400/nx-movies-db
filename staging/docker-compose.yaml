@@ -1,6 +1,6 @@
 # Set MOVIES_SERVICE_VERSION to a migration-enabled image; both services use the same tag.
-x-movies-service-image: &movies-service-image "jaxx/movies-service:${MOVIES_SERVICE_VERSION:?Set MOVIES_SERVICE_VERSION to a migration-enabled image tag}"
-
+x-movies-service-image: &movies-service-image "ghcr.io/viper3400/nx-movies-db-movies-service:${MOVIES_SERVICE_VERSION:?Set MOVIES_SERVICE_VERSION to a migration-enabled image tag}"
+x-movies-ui-image: &movies-ui-image "ghcr.io/viper3400/nx-movies-db-movies-ui:${MOVIES_UI_VERSION:?Set MOVIES_UI_VERSION to an image tag}"
 services:
   movies-service-migrate:
     image: *movies-service-image
@@ -18,21 +18,26 @@ services:
   movies-service:
     image: *movies-service-image
     ports:
-      - "7100:7100"
+      - "${MOVIES_SERVICE_HOST_PORT:-7100}:7100"
     restart: always
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      JWT_SECRET: ${JWT_SECRET}
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PORT=${DATABASE_PORT}
     depends_on:
       movies-service-migrate:
         condition: service_completed_successfully
   movies-ui:
-    image: jaxx/movies-ui:2025-11-30.1
+    image: *movies-ui-image
     ports:
-      - "3000:3000"
+      - "${MOVIES_UI_HOST_PORT:-3000}:3000"
     volumes:
-      - /home/jan/videodb-images/production/coverpics:/media/coverimages
-      - /home/jan/videodb-images/production/background:/media/posterimages
+      - "${COVER_IMAGES_HOST_PATH:?Set COVER_IMAGES_HOST_PATH to the host cover image directory}:/media/coverimages"
+      - "${POSTER_IMAGES_HOST_PATH:?Set POSTER_IMAGES_HOST_PATH to the host poster image directory}:/media/posterimages"
     restart: always
     environment:
       - GRAPHQL_URL=${GRAPHQL_URL}
@@ -44,9 +49,12 @@ services:
       - GITHUB_SECRET=${GITHUB_SECRET}
       - APP_BASE_PATH=${APP_BASE_PATH}
       - GRAPHQL_PROXY_URL=${GRAPHQL_PROXY_URL}
+      - GRAPHQL_URL=${GRAPHQL_URL}
       - JWT_SECRET=${JWT_SECRET}
-      - COVER_IMAGE_PATH=/media/coverimages
-      - POSTER_IMAGE_PATH=/media/posterimages
+      - COVER_IMAGE_PATH=${COVER_IMAGE_PATH:-/media/coverimages}
+      - POSTER_IMAGE_PATH=${POSTER_IMAGE_PATH:-/media/posterimages}
+      - TMDB_READ_ACCESS_TOKEN=${TMDB_READ_ACCESS_TOKEN}
+      - TMDB_LANGUAGE=${TMDB_LANGUAGE}
       - TMDB_COVER_IMAGE_SIZE=${TMDB_COVER_IMAGE_SIZE:-w500}
       - TMDB_BACKGROUND_IMAGE_SIZE=${TMDB_BACKGROUND_IMAGE_SIZE:-w1280}
     depends_on:

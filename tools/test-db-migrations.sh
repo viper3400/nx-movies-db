@@ -47,6 +47,10 @@ mysql() {
   "$CONTAINER_RUNTIME" exec "$container_id" mysql -uroot "-p${MYSQL_ROOT_PASSWORD}" "$@"
 }
 
+mysql_import() {
+  "$CONTAINER_RUNTIME" exec -i "$container_id" mysql -uroot "-p${MYSQL_ROOT_PASSWORD}" "$@"
+}
+
 create_database() {
   mysql -e "DROP DATABASE IF EXISTS \`$1\`; CREATE DATABASE \`$1\`"
 }
@@ -77,7 +81,7 @@ create_database migration_test_fresh
 DATABASE_URL="mysql://root:${MYSQL_ROOT_PASSWORD}@127.0.0.1:${MYSQL_PORT}/migration_test_fresh" \
   npx prisma migrate deploy --config libs/movies-prisma-lib/prisma.config.ts
 verify_migrations migration_test_fresh "${#migrations[@]}"
-mysql migration_test_fresh < seed/videodb-data.sql
+mysql_import migration_test_fresh < seed/videodb-data.sql
 seeded_rows="$(mysql -N -B -e "SELECT COUNT(*) FROM migration_test_fresh.videodb_videodata")"
 if [[ "$seeded_rows" -le 0 ]]; then
   echo "Fresh-install fixtures did not create any movie rows." >&2

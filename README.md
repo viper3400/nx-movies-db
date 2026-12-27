@@ -2,6 +2,13 @@
 
 [Original NX Readme](NX_README.md)
 
+## User documentation
+
+The published user guide is available at
+[viper3400.github.io/nx-movies-db](https://viper3400.github.io/nx-movies-db/).
+It includes versioned configuration instructions for local and staging
+deployments. Documentation source lives in [`user-docs/`](user-docs/).
+
 ## App Settings
 
 All services now read from the workspace root `.env` (create it with `cp .env.example .env` and keep secrets out of git). For a complete matrix of variables, see [`CONFIG_README.md`](CONFIG_README.md).

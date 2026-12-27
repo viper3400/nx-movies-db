@@ -17,8 +17,10 @@
       
       
       
-        <link rel="prev" href="./..">
+        <link rel="prev" href="../filters/">
       
+      
+        <link rel="next" href="../docker-quickstart-proposal/">
       
       
         
@@ -229,6 +231,58 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../using-the-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Using the app
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Search filters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -351,6 +405,58 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docker-quickstart-proposal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Docker quick start (proposal)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Developer setup
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -537,9 +643,11 @@ describes the settings most deployments need.</p>
 </tr>
 </tbody>
 </table>
-<p>Configure at least one OAuth provider. Register the callback URL
-<code>&lt;your public UI URL&gt;/api/auth/callback/&lt;provider&gt;</code> with that provider (for
-example, <code>https://movies.example.com/api/auth/callback/github</code>).</p>
+<p>The current UI auth route requires credentials for both GitHub and Google to be
+set, even if you plan to sign in with only one provider. Register the callback
+URL <code>&lt;your public UI URL&gt;/api/auth/callback/&lt;provider&gt;</code> with each provider you
+intend to use (for example,
+<code>https://movies.example.com/api/auth/callback/github</code>).</p>
 <p>Sign-in is also restricted to email addresses present in the database's
 <code>videodb_users.email</code> records. Configuring an OAuth provider alone does not grant
 collection access.</p>

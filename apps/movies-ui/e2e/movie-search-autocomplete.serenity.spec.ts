@@ -11,6 +11,7 @@ import {
   Navigate,
   Page as SerenityPage,
   PageElement,
+  PageElements,
   Press,
   Text,
   isVisible,
@@ -42,6 +43,12 @@ const CollectionSearch = {
   resultCard: (id: number) => PageElement.located(
     By.css(`[data-testid='movie-card-${id}']`),
   ).describedAs(`movie ${id} in search results`),
+  resultTitles: PageElements.located(
+    By.css("[data-testid='movie-card-title']"),
+  ).describedAs("visible collection result titles"),
+  plexBadge: (title: string) => PageElement.located(
+    By.css(`[data-testid^='movie-card-']:has-text("${title}") span:has-text("PLEX")`),
+  ).describedAs(`Plex match badge on "${title}"`),
 };
 
 const SearchesFor = (title: string) =>
@@ -78,9 +85,11 @@ const defaultFilters = {
 async function setStoredCollectionSearchPreferences(page: Page, {
   autocompleteEnabled = true,
   tvSeriesMode = "INCLUDE_TVSERIES",
+  includePlex = false,
 }: {
   autocompleteEnabled?: boolean;
   tvSeriesMode?: "INCLUDE_TVSERIES" | "EXCLUDE_TVSERIES";
+  includePlex?: boolean;
 } = {}) {
   const response = await page.request.post("/api/graphql-proxy", {
     data: {
@@ -92,7 +101,7 @@ async function setStoredCollectionSearchPreferences(page: Page, {
       variables: {
         userName: "Tester",
         filters: JSON.stringify({
-          filters: { ...defaultFilters, tvSeriesMode },
+          filters: { ...defaultFilters, tvSeriesMode, includePlex },
           autocompleteEnabled,
         }),
       },
@@ -261,6 +270,71 @@ test.describe("Movie search autocomplete", () => {
       Wait.upTo(Duration.ofSeconds(1)).until(CollectionSearch.suggestions, not(isPresent())),
       SubmitsTheCollectionSearch(),
       Wait.upTo(Duration.ofSeconds(5)).until(CollectionSearch.resultCard(id), isVisible()),
+    );
+  });
+
+  test("shows unmatched Plex results alongside a single merged collection match", async ({ actorCalled, page }) => {
+    const token = Date.now() + Math.floor(Math.random() * 1_000_000);
+    const title = `The Amber Signal (seed ${token})`;
+    await addMovieToCollection(page, {
+      title,
+      diskId: testDiskId(35, token),
+    });
+    await setStoredCollectionSearchPreferences(page, {
+      autocompleteEnabled: false,
+      includePlex: true,
+    });
+    let plexSearchWasCalled = false;
+    await page.route("**/api/plex/search**", async (route) => {
+      plexSearchWasCalled = true;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          configured: true,
+          results: [
+            {
+              id: "plex-match",
+              title,
+              kind: "Movie",
+              plot: "A title also found in the collection.",
+              genres: [],
+              filePaths: ["/plex/another-location/amber-signal.mkv"],
+              hasPoster: false,
+            },
+            {
+              id: "plex-only",
+              title: `The Amber Signal: Beyond (seed ${token})`,
+              kind: "Movie",
+              plot: "A title only available in Plex.",
+              genres: [],
+              filePaths: ["/plex/Amber Signal Beyond.mkv"],
+              hasPoster: false,
+            },
+          ],
+        }),
+      });
+    });
+
+    const actor = actorCalled("Nina");
+    const unmatchedPlexTitle = `The Amber Signal: Beyond (seed ${token})`;
+
+    await actor.attemptsTo(
+      Navigate.to("/"),
+      Wait.until(CollectionSearch.field, isVisible()),
+      Wait.until(CollectionSearch.preferencesLoaded, isVisible()),
+      SearchesFor("Amber Signal"),
+      SubmitsTheCollectionSearch(),
+      Wait.upTo(Duration.ofSeconds(15)).until(Text.ofAll(CollectionSearch.resultTitles), includes(title)),
+    );
+    if (!plexSearchWasCalled) {
+      throw new Error("Plex search was not requested; check that the e2e UI server has dummy Plex configuration.");
+    }
+
+    await actor.attemptsTo(
+      Wait.upTo(Duration.ofSeconds(15)).until(Text.ofAll(CollectionSearch.resultTitles), includes(unmatchedPlexTitle)),
+      Ensure.that(CollectionSearch.plexBadge(title), isPresent()),
+      Ensure.that(CollectionSearch.resultTitles.where(Text, equals(title)).count(), equals(1)),
     );
   });
 });

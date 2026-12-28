@@ -15,6 +15,7 @@ are applied to the next search and saved automatically for the signed-in user.
 | **Deleted movies** | Choose whether deleted movies are included, excluded, or shown on their own. |
 | **Exclude deleted from random picks** | Keep deleted movies out of random results. This preference only changes random picks; it does not change ordinary searches. |
 | **Stack TV seasons** | Group seasons of the same TV series together in the results. This changes how results are displayed, not which movies match. |
+| **Include Plex** | Include matches from the configured Plex library in search results and autocomplete suggestions. Collection matches are merged with their Plex match; Plex-only titles are shown as separate results. This option is available only when Plex is configured by the administrator. |
 
 The autocomplete control beside the search field turns search suggestions on or
 off.

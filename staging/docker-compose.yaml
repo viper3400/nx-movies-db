@@ -57,5 +57,7 @@ services:
       - TMDB_LANGUAGE=${TMDB_LANGUAGE}
       - TMDB_COVER_IMAGE_SIZE=${TMDB_COVER_IMAGE_SIZE:-w500}
       - TMDB_BACKGROUND_IMAGE_SIZE=${TMDB_BACKGROUND_IMAGE_SIZE:-w1280}
+      - PLEX_URL=${PLEX_URL:-}
+      - PLEX_TOKEN=${PLEX_TOKEN:-}
     depends_on:
       - movies-service

@@ -4,6 +4,7 @@ import { Movie, moviesSearchInitialFilters } from "../interfaces";
 import { DeleteMode, MovieSearchFilters } from "@nx-movies-db/shared-ui";
 import { PressEvent } from "@heroui/react";
 import { downloadMoviesCsv, moviesToCsv } from "../lib/movies-csv";
+import { hasSameMovieFolder, hasSameMovieTitle } from "../lib/plex-matching";
 
 interface UseMovieSearchProps {
   session: { userName: string };
@@ -251,6 +252,8 @@ export function useMovieSearch({
               title: result.title,
               subtitle: null,
               diskid: null,
+              kind: result.kind,
+              filePaths: result.filePaths,
               source: "plex" as const,
             }));
           })
@@ -258,7 +261,25 @@ export function useMovieSearch({
         : Promise.resolve([]);
 
       void Promise.all([databaseSuggestions, plexSuggestions]).then(([database, plex]) => {
-        if (suggestionRequestRef.current === requestId) setSuggestions([...database, ...plex]);
+        const mergedDatabaseSuggestions = database.map((suggestion) => {
+          const match = plex.find((plexSuggestion) =>
+            hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
+          );
+          if (!match) return suggestion;
+          return {
+            ...suggestion,
+            source: "plex",
+            sourceNameOnly: !hasSameMovieFolder(suggestion, match),
+          };
+        });
+        const unmatchedPlexSuggestions = plex
+          .filter((plexSuggestion) => !database.some((suggestion) =>
+            hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
+          ))
+          .map((suggestion) => ({ ...suggestion, sourceNameOnly: false }));
+        if (suggestionRequestRef.current === requestId) {
+          setSuggestions([...mergedDatabaseSuggestions, ...unmatchedPlexSuggestions]);
+        }
       }).catch(() => {
         if (suggestionRequestRef.current === requestId) setSuggestions([]);
       }).finally(() => {

@@ -6,5 +6,7 @@ export const VideoSuggestion = builder.simpleObject("VideoSuggestion", {
     title: t.string({ nullable: true }),
     subtitle: t.string({ nullable: true }),
     diskid: t.string({ nullable: true }),
+    filename: t.string({ nullable: true }),
+    istv: t.boolean(),
   }),
 });

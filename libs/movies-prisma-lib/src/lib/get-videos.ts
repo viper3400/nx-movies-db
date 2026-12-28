@@ -224,6 +224,8 @@ export const getVideoSuggestions = async (
       title: true,
       subtitle: true,
       diskid: true,
+      filename: true,
+      istv: true,
     },
   });
 

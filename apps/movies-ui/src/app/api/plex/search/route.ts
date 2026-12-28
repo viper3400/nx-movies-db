@@ -118,9 +118,7 @@ export async function GET(request: Request) {
       }
     };
 
-    const completeMetadata = suggestionsOnly
-      ? uniqueMetadata
-      : await Promise.all(uniqueMetadata.map(fetchFullMetadata));
+    const completeMetadata = await Promise.all(uniqueMetadata.map(fetchFullMetadata));
     const results = completeMetadata
       .filter((item) => item.ratingKey && item.title)
       .slice(0, 50)

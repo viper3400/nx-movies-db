@@ -198,7 +198,14 @@ describe("useMovieSearch", () => {
 
   it("adds Plex hits to fast search when Include Plex is enabled", async () => {
     getMovieSuggestionsMock.mockResolvedValue([
-      { id: "db-1", title: "Club Las Piranjas", subtitle: null, diskid: "R01F1" },
+      {
+        id: "db-1",
+        title: "Club Las Piranjas",
+        subtitle: null,
+        diskid: "R01F1",
+        filename: "V:\\Filme\\Club Las Piranjas\\Club Las Piranjas.mkv",
+        istv: false,
+      },
     ]);
     const fetchMock = jest.fn().mockResolvedValue({
       ok: true,
@@ -206,12 +213,21 @@ describe("useMovieSearch", () => {
         configured: true,
         results: [{
           id: "plex-1",
-          title: "Club Las Piranjas 2",
+          title: "Club Las Piranjas",
           year: 1995,
           kind: "Movie",
           plot: "",
           genres: [],
-          filePaths: [],
+          filePaths: ["/different/location/Club Las Piranjas.mkv"],
+          hasPoster: false,
+        }, {
+          id: "plex-2",
+          title: "Alien",
+          year: 1979,
+          kind: "Movie",
+          plot: "",
+          genres: [],
+          filePaths: ["/Movies/Alien/Alien.mkv"],
           hasPoster: false,
         }],
       }),
@@ -230,18 +246,27 @@ describe("useMovieSearch", () => {
     await waitFor(() => expect(result.current.filters.includePlex).toBe(true));
     act(() => result.current.setSearchText("club"));
 
-    await waitFor(() => expect(result.current.suggestions).toHaveLength(2), { timeout: 2_000 });
+    await waitFor(() => {
+      expect(result.current.suggestions).toHaveLength(2);
+      expect(result.current.suggestions).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          id: "db-1",
+          title: "Club Las Piranjas",
+          source: "plex",
+          sourceNameOnly: true,
+        }),
+        expect.objectContaining({
+          id: "plex-plex-2",
+          title: "Alien",
+          source: "plex",
+          sourceNameOnly: false,
+        }),
+      ]));
+    }, { timeout: 2_000 });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/plex/search?q=club&suggestions=true",
       { cache: "no-store" },
     );
-    expect(result.current.suggestions).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        id: "plex-plex-1",
-        title: "Club Las Piranjas 2",
-        source: "plex",
-      }),
-    ]));
   });
 
   it("ignores a stale autocomplete response when a newer request has completed", async () => {

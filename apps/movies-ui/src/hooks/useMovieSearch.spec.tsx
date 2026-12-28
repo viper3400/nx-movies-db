@@ -247,40 +247,42 @@ describe("useMovieSearch", () => {
     } as Response);
     (global as any).fetch = fetchMock;
 
+    const availableMediaTypes: Array<{ label: string; value: string }> = [];
+    const availableGenres: Array<{ label: string; value: string }> = [];
     const { result } = renderHook(() => useMovieSearch({
       session,
-      availableMediaTypes: [],
-      availableGenres: [],
+      availableMediaTypes,
+      availableGenres,
       plexAvailable: true,
     }));
     await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
 
-    act(() => result.current.setFilters({ ...result.current.filters, includePlex: true }));
-    await waitFor(() => expect(result.current.filters.includePlex).toBe(true));
     act(() => result.current.setSearchText("club"));
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 300));
+    });
 
-    await waitFor(() => {
-      expect(result.current.suggestions).toHaveLength(2);
-      expect(result.current.suggestions?.map(({ id }) => id)).toEqual(["db-1", "plex-plex-2"]);
-      expect(result.current.suggestions).toEqual(expect.arrayContaining([
-        expect.objectContaining({
-          id: "db-1",
-          title: "Club Las Piranjas",
-          source: "plex",
-          sourceNameOnly: true,
-        }),
-        expect.objectContaining({
-          id: "plex-plex-2",
-          title: "Alien",
-          source: "plex",
-          sourceNameOnly: false,
-        }),
-      ]));
-    }, { timeout: 2_000 });
+    expect(getMovieSuggestionsMock).toHaveBeenCalledWith(expect.objectContaining({ query: "club" }));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/plex/search?q=club&suggestions=true",
       { cache: "no-store" },
     );
+    expect(result.current.suggestions).toHaveLength(2);
+    expect(result.current.suggestions?.map(({ id }) => id)).toEqual(["db-1", "plex-plex-2"]);
+    expect(result.current.suggestions).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "db-1",
+        title: "Club Las Piranjas",
+        source: "plex",
+        sourceNameOnly: true,
+      }),
+      expect.objectContaining({
+        id: "plex-plex-2",
+        title: "Alien",
+        source: "plex",
+        sourceNameOnly: false,
+      }),
+    ]));
   });
 
   it("ignores a stale autocomplete response when a newer request has completed", async () => {

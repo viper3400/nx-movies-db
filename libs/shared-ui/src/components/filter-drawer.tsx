@@ -131,7 +131,7 @@ export function FilterDrawer(
                             <Switch.Control>
                               <Switch.Thumb />
                             </Switch.Control>
-                            Include Plex
+                            {t("search.includePlexFilterLabel")}
                           </Switch.Content>
                         </Switch>
                       )}

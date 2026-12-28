@@ -22,6 +22,7 @@
     "tvSeriesFilterOnlyTvSeries": "Nur TV Serien",
     "moviesFilterLabel": "Filtereinstellungen",
     "favoriteMoviesFilterLabel": "Lieblingsfilme",
+    "includePlexFilterLabel": "Plex einbeziehen (Beta)",
     "watchagainMoviesFilterLabel": "Nochmal sehen",
     "stackTvSeasonsLabel": "TV-Staffeln als Stapel anzeigen",
     "randomExcludeDeletedLabel": "Zufallssuche exklusive gelöschte",

@@ -383,7 +383,18 @@ export function useMovieSearch({
         offset += page.length;
       } while (offset < totalCount);
 
-      downloadMoviesCsv(moviesToCsv(exportedMovies));
+      const unmatchedPlexMovies = exportFilters.includePlex
+        ? plexResults
+          .filter((plexMovie) => !exportedMovies.some((movie) =>
+            hasSameMovieFolder(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+          ))
+          .map((plexMovie) => ({
+            title: plexMovie.title,
+            subtitle: "",
+          }))
+        : [];
+
+      downloadMoviesCsv(moviesToCsv([...exportedMovies, ...unmatchedPlexMovies]));
     } catch (error) {
       console.error("Movie CSV export failed", error);
       setExportFailed(true);

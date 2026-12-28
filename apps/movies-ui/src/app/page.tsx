@@ -8,7 +8,10 @@ const getContentBasedOnSession = async () => {
   if (session) {
     return (
       <div className="app-main-viewport px-2">
-        <MovieComponent session={session} />
+        <MovieComponent
+          session={session}
+          plexConfigured={Boolean(process.env.PLEX_URL?.trim() && process.env.PLEX_TOKEN?.trim())}
+        />
       </div>
     );
   } else {

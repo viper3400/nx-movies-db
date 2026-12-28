@@ -4,17 +4,33 @@ import { Movie, moviesSearchInitialFilters } from "../interfaces";
 import { DeleteMode, MovieSearchFilters } from "@nx-movies-db/shared-ui";
 import { PressEvent } from "@heroui/react";
 import { downloadMoviesCsv, moviesToCsv } from "../lib/movies-csv";
+import { hasSameMovieFolder, hasSameMovieTitle } from "../lib/plex-matching";
 
 interface UseMovieSearchProps {
   session: { userName: string };
   availableMediaTypes: Array<{ label: string; value: string }>;
   availableGenres: Array<{ label: string; value: string }>;
+  plexAvailable?: boolean;
 }
 
 const SEARCH_STATE_KEY = "moviesSearchState";
 const TAB_SEARCH_TEXT_KEY = "moviesSearchText";
 const RECENT_RANDOM_HISTORY_LIMIT = 100;
 const SUGGESTION_DEBOUNCE_MS = 250;
+
+const getSuggestionRank = (suggestion: MovieSuggestion, query: string) => {
+  const normalizedQuery = query.toLocaleLowerCase();
+  const title = suggestion.title?.toLocaleLowerCase() ?? "";
+  const subtitle = suggestion.subtitle?.toLocaleLowerCase() ?? "";
+  const diskId = suggestion.diskid?.toLocaleLowerCase() ?? "";
+
+  if (title === normalizedQuery) return 0;
+  if (title.startsWith(normalizedQuery)) return 1;
+  if (title.includes(normalizedQuery)) return 2;
+  if (subtitle.includes(normalizedQuery)) return 3;
+  if (diskId.startsWith(normalizedQuery)) return 4;
+  return 5;
+};
 
 // Helper to map IDs to labels
 const getNameFromId = (ids: string[], options: Array<{ label: string; value: string }>): string[] =>
@@ -40,6 +56,19 @@ type LastSearch = {
   random: boolean;
 };
 
+export type PlexSearchResult = {
+  id: string;
+  title: string;
+  year?: number;
+  kind: string;
+  plot: string;
+  runtime?: number;
+  rating?: number | string;
+  genres: string[];
+  filePaths: string[];
+  hasPoster: boolean;
+};
+
 export const mergeRecentRandomMovieIds = (currentIds: string[], newIds: string[], limit = RECENT_RANDOM_HISTORY_LIMIT) =>
   [...currentIds, ...newIds].reduce<string[]>((acc, id) => {
     const normalizedId = String(id);
@@ -55,6 +84,7 @@ export function useMovieSearch({
   session,
   availableMediaTypes,
   availableGenres,
+  plexAvailable = false,
 }: UseMovieSearchProps) {
   // Helpers for robust equality and normalization
   const sameSet = (a: string[] = [], b: string[] = []) => {
@@ -69,6 +99,7 @@ export function useMovieSearch({
     a.tvSeriesMode === b.tvSeriesMode &&
     a.filterForFavorites === b.filterForFavorites &&
     a.filterForWatchAgain === b.filterForWatchAgain &&
+    a.includePlex === b.includePlex &&
     sameSet(a.filterForMediaTypes, b.filterForMediaTypes) &&
     sameSet(a.filterForGenres, b.filterForGenres) &&
     a.randomExcludeDeleted === b.randomExcludeDeleted &&
@@ -105,6 +136,9 @@ export function useMovieSearch({
 
   const { filters, searchText, recentRandomMovieIds, autocompleteEnabled } = searchState;
   const [searchResult, setSearchResult] = useState<Movie[]>();
+  const [plexResults, setPlexResults] = useState<PlexSearchResult[]>([]);
+  const [plexConfigured, setPlexConfigured] = useState<boolean | undefined>();
+  const [plexSearchFailed, setPlexSearchFailed] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
@@ -211,7 +245,7 @@ export function useMovieSearch({
     setSuggestions(undefined);
     setSuggestionsLoading(true);
     const timeout = window.setTimeout(() => {
-      void getMovieSuggestions({
+      const suggestionArgs = {
         query,
         deleteMode: filters.deleteMode,
         tvSeriesMode: filters.tvSeriesMode,
@@ -220,8 +254,54 @@ export function useMovieSearch({
         mediaType: getNameFromId(filters.filterForMediaTypes, availableMediaTypes),
         genreName: getNameFromId(filters.filterForGenres, availableGenres),
         userName: session.userName,
-      }).then((result) => {
-        if (suggestionRequestRef.current === requestId) setSuggestions(result);
+      };
+      const databaseSuggestions = getMovieSuggestions(suggestionArgs).catch(() => []);
+      const plexSuggestions = plexAvailable && filters.includePlex
+        ? fetch(`/api/plex/search?q=${encodeURIComponent(query)}&suggestions=true`, { cache: "no-store" })
+          .then(async (response) => {
+            if (!response.ok) return [];
+            const data = await response.json();
+            return ((data.results ?? []) as PlexSearchResult[]).map((result) => ({
+              id: `plex-${result.id}`,
+              title: result.title,
+              subtitle: null,
+              diskid: null,
+              kind: result.kind,
+              filePaths: result.filePaths,
+              source: "plex" as const,
+            }));
+          })
+          .catch(() => [])
+        : Promise.resolve([]);
+
+      void Promise.all([databaseSuggestions, plexSuggestions]).then(([database, plex]) => {
+        const mergedDatabaseSuggestions = database.map((suggestion) => {
+          const match = plex.find((plexSuggestion) =>
+            hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
+          );
+          if (!match) return suggestion;
+          return {
+            ...suggestion,
+            source: "plex",
+            sourceNameOnly: !hasSameMovieFolder(suggestion, match),
+          };
+        });
+        const unmatchedPlexSuggestions = plex
+          .filter((plexSuggestion) => !database.some((suggestion) =>
+            hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
+          ))
+          .map((suggestion) => ({ ...suggestion, sourceNameOnly: false }));
+        const sortedSuggestions = [...mergedDatabaseSuggestions, ...unmatchedPlexSuggestions].sort((left, right) => {
+          const rankDifference = getSuggestionRank(left, query) - getSuggestionRank(right, query);
+          if (rankDifference !== 0) return rankDifference;
+          return (left.title ?? "").localeCompare(right.title ?? "", undefined, {
+            numeric: true,
+            sensitivity: "base",
+          });
+        });
+        if (suggestionRequestRef.current === requestId) {
+          setSuggestions(sortedSuggestions);
+        }
       }).catch(() => {
         if (suggestionRequestRef.current === requestId) setSuggestions([]);
       }).finally(() => {
@@ -230,7 +310,7 @@ export function useMovieSearch({
     }, SUGGESTION_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [searchText, filters, autocompleteEnabled, availableMediaTypes, availableGenres, session.userName]);
+  }, [searchText, filters, autocompleteEnabled, availableMediaTypes, availableGenres, session.userName, plexAvailable]);
 
   useEffect(() => {
     if (randomSearchRef.current === true) {
@@ -303,7 +383,18 @@ export function useMovieSearch({
         offset += page.length;
       } while (offset < totalCount);
 
-      downloadMoviesCsv(moviesToCsv(exportedMovies));
+      const unmatchedPlexMovies = exportFilters.includePlex
+        ? plexResults
+          .filter((plexMovie) => !exportedMovies.some((movie) =>
+            hasSameMovieFolder(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+          ))
+          .map((plexMovie) => ({
+            title: plexMovie.title,
+            subtitle: "",
+          }))
+        : [];
+
+      downloadMoviesCsv(moviesToCsv([...exportedMovies, ...unmatchedPlexMovies]));
     } catch (error) {
       console.error("Movie CSV export failed", error);
       setExportFailed(true);
@@ -372,6 +463,24 @@ export function useMovieSearch({
         page * 10
       );
 
+      if (page === 0) {
+        setPlexResults([]);
+        setPlexSearchFailed(false);
+        setPlexConfigured(undefined);
+        if (plexAvailable && filters.includePlex && query.trim()) {
+          try {
+            const response = await fetch(`/api/plex/search?q=${encodeURIComponent(query.trim())}`, { cache: "no-store" });
+            if (!response.ok) throw new Error("Plex search request failed.");
+            const plexData = await response.json();
+            setPlexResults(plexData.results ?? []);
+            setPlexConfigured(Boolean(plexData.configured));
+          } catch {
+            setPlexResults([]);
+            setPlexSearchFailed(true);
+          }
+        }
+      }
+
       const list = data?.videos?.videos ?? [];
       const total = data?.videos?.requestMeta?.totalCount ?? 0;
       setTotalMoviesCount(total);
@@ -414,6 +523,9 @@ export function useMovieSearch({
     setSearchText,
     invalidSearch: false, // No validation needed
     searchResult,
+    plexResults,
+    plexConfigured,
+    plexSearchFailed,
     loading,
     validateSearch: () => true, // No validation needed
     totalMoviesCount,

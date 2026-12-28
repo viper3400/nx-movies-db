@@ -9,6 +9,8 @@ export interface MovieSearchInputLangResources {
   suggestionsLoadingLabel: string;
   suggestionsEmptyLabel: string;
   suggestionMetadataLabel: string;
+  plexSuggestionSourceLabel?: string;
+  plexSuggestionNameOnlyLabel?: string;
   enableAutocompleteLabel: string;
   disableAutocompleteLabel: string;
 }
@@ -18,6 +20,8 @@ export interface MovieSearchSuggestion {
   title: string | null;
   subtitle: string | null;
   diskid: string | null;
+  source?: string;
+  sourceNameOnly?: boolean;
 }
 
 export interface MovieSearchInputProps {
@@ -253,9 +257,22 @@ export const MovieSearchInput: React.FC<MovieSearchInputProps> = ({
                 onClick={() => selectSuggestion(suggestion)}
               >
                 <span className="font-medium">{suggestion.title || suggestion.subtitle || suggestion.diskid}</span>
-                {(suggestion.subtitle || suggestion.diskid) && (
+                {(suggestion.subtitle || suggestion.diskid || suggestion.source) && (
                   <span className="text-sm opacity-70">
                     {[suggestion.subtitle, suggestion.diskid].filter(Boolean).join(` ${langResources.suggestionMetadataLabel} `)}
+                    {suggestion.source === "plex" && (
+                      <>
+                        {(suggestion.subtitle || suggestion.diskid) && ` ${langResources.suggestionMetadataLabel} `}
+                        {langResources.plexSuggestionSourceLabel ?? "Plex"}
+                        {suggestion.sourceNameOnly && (
+                          <span
+                            aria-label={langResources.plexSuggestionNameOnlyLabel}
+                            title={langResources.plexSuggestionNameOnlyLabel}
+                            className="ml-1 inline-block size-2 rounded-full bg-danger align-middle"
+                          />
+                        )}
+                      </>
+                    )}
                   </span>
                 )}
               </button>

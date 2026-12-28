@@ -25,6 +25,9 @@ export interface MovieCardProps {
   editUrl?: string;
   showDetailsButton?: boolean;
   showMarkAsSeenButtons?: boolean;
+  showUserFlags?: boolean;
+  sourceBadge?: string;
+  plexNameMatch?: boolean;
   loadSeenDatesForMovie: (movieId: string) => Promise<string[]>;
   loadUserFlagsForMovie: (movieId: string) => Promise<UserFlagsDTO>;
   updateFlagsForMovie: (flags: UserFlagsDTO) => Promise<void>;
@@ -49,6 +52,9 @@ export const MovieCard = ({
   editUrl,
   showDetailsButton,
   showMarkAsSeenButtons,
+  showUserFlags = true,
+  sourceBadge,
+  plexNameMatch = false,
   loadSeenDatesForMovie,
   loadUserFlagsForMovie,
   updateFlagsForMovie,
@@ -142,22 +148,26 @@ export const MovieCard = ({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 mt-2 shrink-0">
-            <UserFlagButton
-              userFlagChipProps={{ type: "Favorite", active: userFlags?.isFavorite ?? false, loading: userFlagsLoading }}
-              onPress={async () => {
-                const flags: UserFlagsDTO = { movieId: movie.id, isFavorite: !userFlags?.isFavorite, isWatchAgain: userFlags?.isWatchAgain ?? false };
-                setUserFlags(flags);
-                updateFlagsForMovie(flags);
-              }}
-            />
-            <UserFlagButton
-              userFlagChipProps={{ type: "Watchagain", active: userFlags?.isWatchAgain ?? false, loading: userFlagsLoading }}
-              onPress={async () => {
-                const flags: UserFlagsDTO = { movieId: movie.id, isFavorite: userFlags?.isFavorite ?? false, isWatchAgain: !userFlags?.isWatchAgain };
-                setUserFlags(flags);
-                updateFlagsForMovie(flags);
-              }}
-            />
+            {showUserFlags && (
+              <>
+                <UserFlagButton
+                  userFlagChipProps={{ type: "Favorite", active: userFlags?.isFavorite ?? false, loading: userFlagsLoading }}
+                  onPress={async () => {
+                    const flags: UserFlagsDTO = { movieId: movie.id, isFavorite: !userFlags?.isFavorite, isWatchAgain: userFlags?.isWatchAgain ?? false };
+                    setUserFlags(flags);
+                    updateFlagsForMovie(flags);
+                  }}
+                />
+                <UserFlagButton
+                  userFlagChipProps={{ type: "Watchagain", active: userFlags?.isWatchAgain ?? false, loading: userFlagsLoading }}
+                  onPress={async () => {
+                    const flags: UserFlagsDTO = { movieId: movie.id, isFavorite: userFlags?.isFavorite ?? false, isWatchAgain: !userFlags?.isWatchAgain };
+                    setUserFlags(flags);
+                    updateFlagsForMovie(flags);
+                  }}
+                />
+              </>
+            )}
             {movie.istv && (
               <Chip className="bg-accent">
                 <TvNextOutlined />
@@ -209,6 +219,18 @@ export const MovieCard = ({
                 />
               )}
             </span>
+            {sourceBadge && (
+              <span className="relative inline-flex">
+                <Chip className="bg-[#e5a00d] text-white" size="lg">{sourceBadge}</Chip>
+                {plexNameMatch && (
+                  <span
+                    aria-label={t("movie_card.plex_title_match_only")}
+                    title={t("movie_card.plex_title_match_only")}
+                    className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-danger ring-2 ring-background"
+                  />
+                )}
+              </span>
+            )}
             {movie.diskid && <Chip color="accent" variant="primary" size="lg">{movie.diskid}</Chip>}
           </div>
         </Card.Header>

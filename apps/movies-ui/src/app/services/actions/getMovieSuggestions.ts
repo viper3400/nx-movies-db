@@ -9,6 +9,12 @@ export type MovieSuggestion = {
   title: string | null;
   subtitle: string | null;
   diskid: string | null;
+  filename?: string | null;
+  istv?: boolean;
+  kind?: string;
+  filePaths?: string[];
+  source?: string;
+  sourceNameOnly?: boolean;
 };
 
 type GetMovieSuggestionsResult = {
@@ -54,6 +60,8 @@ const GET_MOVIE_SUGGESTIONS: TypedDocumentNode<
       title
       subtitle
       diskid
+      filename
+      istv
     }
   }
 `;

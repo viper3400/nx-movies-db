@@ -74,6 +74,7 @@ const defaultSearchFilters = {
   filterForWatchAgain: false,
   filterForMediaTypes: [],
   filterForGenres: [],
+  includePlex: false,
   randomExcludeDeleted: true,
 };
 

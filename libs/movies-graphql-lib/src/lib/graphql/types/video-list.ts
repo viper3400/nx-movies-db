@@ -101,7 +101,13 @@ builder.queryType({
         deleteMode: t.arg({ type: DeleteMode }),
         tvSeriesMode: t.arg({ type: TvSeriesMode }),
       },
-      resolve: async (_parent, args) => getVideoSuggestions(args as VideoQueryArgs, args.query),
+      resolve: async (_parent, args) => {
+        const suggestions = await getVideoSuggestions(args as VideoQueryArgs, args.query);
+        return suggestions.map((suggestion) => ({
+          ...suggestion,
+          istv: suggestion.istv === 1,
+        }));
+      },
     }),
   })
 });

@@ -10,6 +10,8 @@ export interface MovieCardDeckProps {
   items: MovieCardDeckItem[];
   imageBaseUrl: string;
   getImageUrl?: (movie: Movie) => string;
+  getSourceBadge?: (movie: Movie) => string | undefined;
+  getPlexNameMatch?: (movie: Movie) => boolean;
   posterImageBaseUrl?: string;
   getDetailsUrl?: (movie: Movie) => string | undefined;
   loadSeenDatesForMovie: (movieId: string) => Promise<string[]>;
@@ -24,6 +26,8 @@ export const MovieCardDeck = ({
   items,
   imageBaseUrl,
   getImageUrl,
+  getSourceBadge,
+  getPlexNameMatch,
   posterImageBaseUrl,
   getDetailsUrl,
   loadSeenDatesForMovie,
@@ -43,6 +47,8 @@ export const MovieCardDeck = ({
               movies={item.movies}
               imageBaseUrl={imageBaseUrl}
               getImageUrl={getImageUrl}
+              getSourceBadge={getSourceBadge}
+              getPlexNameMatch={getPlexNameMatch}
               posterImageBaseUrl={posterImageBaseUrl}
               getDetailsUrl={getDetailsUrl}
               loadSeenDatesForMovie={loadSeenDatesForMovie}
@@ -59,6 +65,8 @@ export const MovieCardDeck = ({
           <MovieCard
             key={movie.id}
             movie={movie}
+            sourceBadge={getSourceBadge?.(movie)}
+            plexNameMatch={getPlexNameMatch?.(movie)}
             bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${movie.id}` : undefined}
             loadUserFlagsForMovie={loadUserFlagsForMovie}
             imageUrl={getImageUrl?.(movie) ?? `${imageBaseUrl}/${movie.id}`}

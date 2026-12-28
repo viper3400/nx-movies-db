@@ -39,6 +39,81 @@ describe("useMovieSearch", () => {
     saveUserSearchPreferencesMock.mockResolvedValue();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete (global as any).fetch;
+  });
+
+  it("enables Plex by default", async () => {
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+      plexAvailable: true,
+    }));
+
+    await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
+    expect(result.current.filters.includePlex).toBe(true);
+  });
+
+  it("includes optional Plex search results when the Plex filter is enabled", async () => {
+    getMoviesMock.mockResolvedValue({
+      videos: { videos: [makeMovie("1")], requestMeta: { totalCount: 1 } },
+    } as any);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configured: true,
+        results: [{
+          id: "plex-7",
+          title: "Plex Movie",
+          year: 2024,
+          kind: "Movie",
+          plot: "A movie from Plex.",
+          runtime: 110,
+          rating: 8.1,
+          genres: ["Drama"],
+          filePaths: ["/media/Movies/Plex Movie/Plex Movie.mkv"],
+          hasPoster: true,
+        }],
+      }),
+    } as Response);
+    (global as any).fetch = fetchMock;
+
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+      plexAvailable: true,
+    }));
+    await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
+
+    act(() => {
+      result.current.setFilters({ ...result.current.filters, includePlex: true });
+      result.current.setSearchText("Plex Movie");
+    });
+    await act(async () => {
+      await result.current.handleSearchSubmit({ preventDefault: jest.fn() } as any);
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/plex/search?q=Plex%20Movie", { cache: "no-store" });
+    expect(result.current.plexResults).toEqual([
+      {
+        id: "plex-7",
+        title: "Plex Movie",
+        year: 2024,
+        kind: "Movie",
+        plot: "A movie from Plex.",
+        runtime: 110,
+        rating: 8.1,
+        genres: ["Drama"],
+        filePaths: ["/media/Movies/Plex Movie/Plex Movie.mkv"],
+        hasPoster: true,
+      },
+    ]);
+    expect(result.current.plexConfigured).toBe(true);
+  });
+
   it("loads and persists filters for the active user through the preferences API", async () => {
     const storedFilters = { ...moviesSearchInitialFilters, filterForFavorites: true };
     const storedPreferences = { filters: storedFilters, autocompleteEnabled: false };
@@ -132,6 +207,82 @@ describe("useMovieSearch", () => {
       userName: "jan",
     }));
     jest.useRealTimers();
+  });
+
+  it("adds Plex hits to fast search when Include Plex is enabled", async () => {
+    getMovieSuggestionsMock.mockResolvedValue([
+      {
+        id: "db-1",
+        title: "Club Las Piranjas",
+        subtitle: null,
+        diskid: "R01F1",
+        filename: "V:\\Filme\\Club Las Piranjas\\Club Las Piranjas.mkv",
+        istv: false,
+      },
+    ]);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configured: true,
+        results: [{
+          id: "plex-1",
+          title: "Club Las Piranjas",
+          year: 1995,
+          kind: "Movie",
+          plot: "",
+          genres: [],
+          filePaths: ["/different/location/Club Las Piranjas.mkv"],
+          hasPoster: false,
+        }, {
+          id: "plex-2",
+          title: "Alien",
+          year: 1979,
+          kind: "Movie",
+          plot: "",
+          genres: [],
+          filePaths: ["/Movies/Alien/Alien.mkv"],
+          hasPoster: false,
+        }],
+      }),
+    } as Response);
+    (global as any).fetch = fetchMock;
+
+    const availableMediaTypes: Array<{ label: string; value: string }> = [];
+    const availableGenres: Array<{ label: string; value: string }> = [];
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes,
+      availableGenres,
+      plexAvailable: true,
+    }));
+    await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
+
+    act(() => result.current.setSearchText("club"));
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 300));
+    });
+
+    expect(getMovieSuggestionsMock).toHaveBeenCalledWith(expect.objectContaining({ query: "club" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/plex/search?q=club&suggestions=true",
+      { cache: "no-store" },
+    );
+    expect(result.current.suggestions).toHaveLength(2);
+    expect(result.current.suggestions?.map(({ id }) => id)).toEqual(["db-1", "plex-plex-2"]);
+    expect(result.current.suggestions).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "db-1",
+        title: "Club Las Piranjas",
+        source: "plex",
+        sourceNameOnly: true,
+      }),
+      expect.objectContaining({
+        id: "plex-plex-2",
+        title: "Alien",
+        source: "plex",
+        sourceNameOnly: false,
+      }),
+    ]));
   });
 
   it("ignores a stale autocomplete response when a newer request has completed", async () => {
@@ -292,6 +443,7 @@ describe("useMovieSearch", () => {
         filterForWatchAgain: false,
         filterForMediaTypes: [],
         filterForGenres: [],
+        includePlex: false,
         randomExcludeDeleted: true,
       },
       searchText: "",
@@ -355,6 +507,7 @@ describe("useMovieSearch", () => {
         filterForWatchAgain: false,
         filterForMediaTypes: [],
         filterForGenres: [],
+        includePlex: false,
         randomExcludeDeleted: true,
       },
       searchText: "",

@@ -115,4 +115,64 @@ describe("useMovieSearch export", () => {
     expect(diskIds).toContain("R01F101");
     expect(result.current.exporting).toBe(false);
   });
+
+  it("exports unmatched Plex results without duplicating database matches", async () => {
+    const getMoviesMock = getMovies as jest.MockedFunction<typeof getMovies>;
+    const databaseMovies = [movie("1"), movie("2")];
+    getMoviesMock.mockResolvedValue({
+      videos: { videos: databaseMovies, requestMeta: { totalCount: 2 } },
+    } as any);
+    (global as any).fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configured: true,
+        results: [
+          {
+            id: "plex-match",
+            title: "Movie 1",
+            kind: "Movie",
+            plot: "",
+            genres: [],
+            filePaths: [],
+            hasPoster: false,
+          },
+          {
+            id: "plex-only",
+            title: "Plex Only Movie",
+            kind: "Movie",
+            plot: "",
+            genres: [],
+            filePaths: [],
+            hasPoster: false,
+          },
+        ],
+      }),
+    } as Response);
+
+    const { result } = renderHook(() => useMovieSearch({
+      session: { userName: "jan" },
+      availableMediaTypes: [],
+      availableGenres: [],
+      plexAvailable: true,
+    }));
+
+    act(() => {
+      result.current.setFilters({ ...result.current.filters, includePlex: true });
+      result.current.setSearchText("Movie");
+    });
+    await act(async () => {
+      await result.current.handleSearchSubmit({ preventDefault: jest.fn() } as any);
+    });
+    await act(async () => {
+      await result.current.handleExport();
+    });
+
+    const csv = (downloadMoviesCsv as jest.Mock).mock.calls[0][0] as string;
+    expect(csv.split("\r\n")).toEqual([
+      "\"title\",\"subtitle\",\"diskid\"",
+      "\"Movie 1\",\"Subtitle 1\",\"R01F1\"",
+      "\"Movie 2\",\"Subtitle 2\",\"R01F2\"",
+      "\"Plex Only Movie\",\"\",\"\"",
+    ]);
+  });
 });

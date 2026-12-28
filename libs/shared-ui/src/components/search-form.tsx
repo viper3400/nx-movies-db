@@ -20,6 +20,7 @@ interface SearchFormProps {
   langResources: MovieSearchInputLangResources;
   mediaTypes: CheckboxValue[];
   genres: CheckboxValue[];
+  plexConfigured?: boolean;
   suggestions?: MovieSearchSuggestion[];
   suggestionsLoading?: boolean;
   onSuggestionSelect?: (suggestion: MovieSearchSuggestion) => void;
@@ -48,6 +49,7 @@ export const SearchForm: React.FC<SearchFormProps> = ({
   langResources,
   mediaTypes,
   genres,
+  plexConfigured = true,
   suggestions,
   suggestionsLoading,
   onSuggestionSelect,
@@ -92,6 +94,7 @@ export const SearchForm: React.FC<SearchFormProps> = ({
               isDefaultFilter={isDefaultFilter}
               mediaTypes={mediaTypes}
               genres={genres}
+              plexConfigured={plexConfigured}
               dataTestId="FilterDrawer"
             />
           </div>

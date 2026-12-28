@@ -230,7 +230,7 @@ export function useMovieSearch({
     setSuggestions(undefined);
     setSuggestionsLoading(true);
     const timeout = window.setTimeout(() => {
-      void getMovieSuggestions({
+      const suggestionArgs = {
         query,
         deleteMode: filters.deleteMode,
         tvSeriesMode: filters.tvSeriesMode,
@@ -239,8 +239,26 @@ export function useMovieSearch({
         mediaType: getNameFromId(filters.filterForMediaTypes, availableMediaTypes),
         genreName: getNameFromId(filters.filterForGenres, availableGenres),
         userName: session.userName,
-      }).then((result) => {
-        if (suggestionRequestRef.current === requestId) setSuggestions(result);
+      };
+      const databaseSuggestions = getMovieSuggestions(suggestionArgs).catch(() => []);
+      const plexSuggestions = plexAvailable && filters.includePlex
+        ? fetch(`/api/plex/search?q=${encodeURIComponent(query)}&suggestions=true`, { cache: "no-store" })
+          .then(async (response) => {
+            if (!response.ok) return [];
+            const data = await response.json();
+            return ((data.results ?? []) as PlexSearchResult[]).map((result) => ({
+              id: `plex-${result.id}`,
+              title: result.title,
+              subtitle: [result.year, result.kind].filter(Boolean).join(" · ") || null,
+              diskid: null,
+              source: "plex" as const,
+            }));
+          })
+          .catch(() => [])
+        : Promise.resolve([]);
+
+      void Promise.all([databaseSuggestions, plexSuggestions]).then(([database, plex]) => {
+        if (suggestionRequestRef.current === requestId) setSuggestions([...database, ...plex]);
       }).catch(() => {
         if (suggestionRequestRef.current === requestId) setSuggestions([]);
       }).finally(() => {
@@ -249,7 +267,7 @@ export function useMovieSearch({
     }, SUGGESTION_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [searchText, filters, autocompleteEnabled, availableMediaTypes, availableGenres, session.userName]);
+  }, [searchText, filters, autocompleteEnabled, availableMediaTypes, availableGenres, session.userName, plexAvailable]);
 
   useEffect(() => {
     if (randomSearchRef.current === true) {

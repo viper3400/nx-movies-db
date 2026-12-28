@@ -106,6 +106,7 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
               suggestionsLoadingLabel: t("search.suggestionsLoadingLabel"),
               suggestionsEmptyLabel: t("search.suggestionsEmptyLabel"),
               suggestionMetadataLabel: t("search.suggestionMetadataLabel"),
+              plexSuggestionSourceLabel: t("search.plexSuggestionSourceLabel"),
               enableAutocompleteLabel: t("search.enableAutocompleteLabel"),
               disableAutocompleteLabel: t("search.disableAutocompleteLabel"),
             }}

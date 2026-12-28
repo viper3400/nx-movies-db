@@ -23,6 +23,7 @@
     "moviesFilterLabel": "Filtereinstellungen",
     "favoriteMoviesFilterLabel": "Lieblingsfilme",
     "includePlexFilterLabel": "Plex einbeziehen (Beta)",
+    "plexSuggestionSourceLabel": "Plex",
     "watchagainMoviesFilterLabel": "Nochmal sehen",
     "stackTvSeasonsLabel": "TV-Staffeln als Stapel anzeigen",
     "randomExcludeDeletedLabel": "Zufallssuche exklusive gelöschte",

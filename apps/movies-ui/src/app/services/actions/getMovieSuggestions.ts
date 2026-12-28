@@ -9,6 +9,7 @@ export type MovieSuggestion = {
   title: string | null;
   subtitle: string | null;
   diskid: string | null;
+  source?: string;
 };
 
 type GetMovieSuggestionsResult = {

@@ -196,6 +196,54 @@ describe("useMovieSearch", () => {
     jest.useRealTimers();
   });
 
+  it("adds Plex hits to fast search when Include Plex is enabled", async () => {
+    getMovieSuggestionsMock.mockResolvedValue([
+      { id: "db-1", title: "Club Las Piranjas", subtitle: null, diskid: "R01F1" },
+    ]);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configured: true,
+        results: [{
+          id: "plex-1",
+          title: "Club Las Piranjas 2",
+          year: 1995,
+          kind: "Movie",
+          plot: "",
+          genres: [],
+          filePaths: [],
+          hasPoster: false,
+        }],
+      }),
+    } as Response);
+    (global as any).fetch = fetchMock;
+
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+      plexAvailable: true,
+    }));
+    await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
+
+    act(() => result.current.setFilters({ ...result.current.filters, includePlex: true }));
+    await waitFor(() => expect(result.current.filters.includePlex).toBe(true));
+    act(() => result.current.setSearchText("club"));
+
+    await waitFor(() => expect(result.current.suggestions).toHaveLength(2), { timeout: 2_000 });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/plex/search?q=club&suggestions=true",
+      { cache: "no-store" },
+    );
+    expect(result.current.suggestions).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "plex-plex-1",
+        title: "Club Las Piranjas 2",
+        source: "plex",
+      }),
+    ]));
+  });
+
   it("ignores a stale autocomplete response when a newer request has completed", async () => {
     jest.useFakeTimers();
     const availableMediaTypes: Array<{ label: string; value: string }> = [];

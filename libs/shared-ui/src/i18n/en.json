@@ -23,6 +23,7 @@
     "moviesFilterLabel": "Filter Settings",
     "favoriteMoviesFilterLabel": "Favorite Movies",
     "includePlexFilterLabel": "Include Plex (beta)",
+    "plexSuggestionSourceLabel": "Plex",
     "watchagainMoviesFilterLabel": "Watch Again",
     "stackTvSeasonsLabel": "Stack TV season cards",
     "randomExcludeDeletedLabel": "Random search excludes deleted",

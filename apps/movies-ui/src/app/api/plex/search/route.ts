@@ -21,6 +21,7 @@ export async function GET(request: Request) {
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  const suggestionsOnly = new URL(request.url).searchParams.get("suggestions") === "true";
   if (!query || query.length > 200) {
     return Response.json({ results: [], configured: Boolean(process.env.PLEX_URL && process.env.PLEX_TOKEN) });
   }
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
       metadata
         .filter((item) => item.ratingKey && item.title)
         .map((item) => [String(item.ratingKey), item]),
-    ).values()].slice(0, 30);
+    ).values()].slice(0, suggestionsOnly ? 12 : 30);
 
     const getFilePaths = (item: PlexMetadata) => [
       ...(item.Media ?? []).flatMap((media) => (media.Part ?? []).map((part) => part.file)),
@@ -117,7 +118,9 @@ export async function GET(request: Request) {
       }
     };
 
-    const completeMetadata = await Promise.all(uniqueMetadata.map(fetchFullMetadata));
+    const completeMetadata = suggestionsOnly
+      ? uniqueMetadata
+      : await Promise.all(uniqueMetadata.map(fetchFullMetadata));
     const results = completeMetadata
       .filter((item) => item.ratingKey && item.title)
       .slice(0, 50)

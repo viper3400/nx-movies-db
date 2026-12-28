@@ -32,38 +32,40 @@ export async function GET(request: Request) {
   }
 
   try {
-    const url = new URL("/search", `${plexUrl.replace(/\/+$/, "")}/`);
-    url.searchParams.set("query", query);
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/json",
-        "X-Plex-Token": plexToken,
-        "X-Plex-Product": "Movies Collection",
-        "X-Plex-Client-Identifier": "nx-movies-db",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+    const payloads = await Promise.all([1, 2].map(async (type) => {
+      const url = new URL("/search", `${plexUrl.replace(/\/+$/, "")}/`);
+      url.searchParams.set("query", query);
+      url.searchParams.set("type", String(type));
+      const response = await fetch(url, {
+        headers: {
+          Accept: "application/json",
+          "X-Plex-Token": plexToken,
+          "X-Plex-Product": "Movies Collection",
+          "X-Plex-Client-Identifier": "nx-movies-db",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) throw new Error("Plex search failed.");
+      return response.json();
+    }));
+    const containers = payloads.map((payload) => payload?.MediaContainer);
+    const metadata: PlexMetadata[] = containers.flatMap((container) => {
+      const rawSearchResults = container?.SearchResults ?? container?.SearchResult ?? [];
+      const searchResults = Array.isArray(rawSearchResults) ? rawSearchResults : [rawSearchResults];
+      return [
+        ...(Array.isArray(container?.Metadata) ? container.Metadata : []),
+        ...searchResults.flatMap((result: {
+          Metadata?: PlexMetadata | PlexMetadata[];
+          Video?: PlexMetadata;
+          Directory?: PlexMetadata;
+        }) => {
+          if (Array.isArray(result.Metadata)) return result.Metadata.map((item) => ({ ...result, ...item }));
+          if (result.Metadata) return [{ ...result, ...result.Metadata }];
+          return [result.Video ?? result.Directory ?? result];
+        }),
+      ];
     });
-    if (!response.ok) {
-      return Response.json({ error: "Plex search failed." }, { status: 502 });
-    }
-
-    const payload = await response.json();
-    const container = payload?.MediaContainer;
-    const rawSearchResults = container?.SearchResults ?? container?.SearchResult ?? [];
-    const searchResults = Array.isArray(rawSearchResults) ? rawSearchResults : [rawSearchResults];
-    const metadata: PlexMetadata[] = [
-      ...(Array.isArray(container?.Metadata) ? container.Metadata : []),
-      ...searchResults.flatMap((result: {
-        Metadata?: PlexMetadata | PlexMetadata[];
-        Video?: PlexMetadata;
-        Directory?: PlexMetadata;
-      }) => {
-        if (Array.isArray(result.Metadata)) return result.Metadata.map((item) => ({ ...result, ...item }));
-        if (result.Metadata) return [{ ...result, ...result.Metadata }];
-        return [result.Video ?? result.Directory ?? result];
-      }),
-    ];
     const uniqueMetadata = [...new Map(
       metadata
         .filter((item) => item.ratingKey && item.title)
@@ -79,8 +81,11 @@ export async function GET(request: Request) {
     const fetchFullMetadata = async (item: PlexMetadata): Promise<PlexMetadata> => {
       if (getFilePaths(item).length || !item.ratingKey) return item;
       try {
+        const detailsPath = item.type === "show"
+          ? `/library/metadata/${encodeURIComponent(item.ratingKey)}/allLeaves`
+          : `/library/metadata/${encodeURIComponent(item.ratingKey)}`;
         const detailsUrl = new URL(
-          `/library/metadata/${encodeURIComponent(item.ratingKey)}`,
+          detailsPath,
           `${plexUrl.replace(/\/+$/, "")}/`,
         );
         detailsUrl.searchParams.set("includeMedia", "1");
@@ -96,7 +101,16 @@ export async function GET(request: Request) {
         });
         if (!detailsResponse.ok) return item;
         const details = await detailsResponse.json();
-        const fullItem = details?.MediaContainer?.Metadata?.[0] as PlexMetadata | undefined;
+        const detailItems: PlexMetadata[] = details?.MediaContainer?.Metadata ?? [];
+        const fullItem = detailItems[0];
+        const detailFilePaths = detailItems.flatMap(getFilePaths);
+        if (item.type === "show" && detailFilePaths.length) {
+          return {
+            ...(fullItem ?? {}),
+            ...item,
+            Media: [{ Part: detailFilePaths.map((file) => ({ file })) }],
+          };
+        }
         return fullItem ? { ...item, ...fullItem } : item;
       } catch {
         return item;

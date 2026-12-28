@@ -1,11 +1,13 @@
 type PlexMatchCandidate = {
   title: string;
   filename?: string | null;
+  istv?: boolean;
 };
 
 type PlexPathCandidate = {
   title: string;
   filePaths: string[];
+  kind?: string;
 };
 
 const normalizeMovieTitle = (title: string) =>
@@ -37,12 +39,23 @@ const normalizeMovieFolder = (filePath: string) => {
 
 export const hasSameMovieFolder = (movie: PlexMatchCandidate, plexMovie: PlexPathCandidate) => {
   if (!movie.filename) return false;
+  if (plexMovie.kind === "TV" && movie.istv !== true) return false;
+  if (plexMovie.kind === "Movie" && movie.istv === true) return false;
   const movieFolder = normalizeMovieFolder(movie.filename);
-  return Boolean(movieFolder && plexMovie.filePaths.some((filePath) => normalizeMovieFolder(filePath) === movieFolder));
+  return Boolean(movieFolder && plexMovie.filePaths.some((filePath) => {
+    const plexFolder = normalizeMovieFolder(filePath);
+    if (plexFolder === movieFolder) return true;
+    return plexMovie.kind === "TV" && plexFolder.startsWith(`${movieFolder}/`);
+  }));
 };
 
 export const hasSameMovieTitle = (movie: PlexMatchCandidate, plexMovie: PlexPathCandidate) =>
-  normalizeMovieTitle(movie.title) === normalizeMovieTitle(plexMovie.title);
+  normalizeMovieTitle(movie.title) === normalizeMovieTitle(plexMovie.title) &&
+  (plexMovie.kind === "TV"
+    ? movie.istv === true
+    : plexMovie.kind === "Movie"
+      ? movie.istv !== true
+      : true);
 
 export const hasObviousPlexMatch = (movie: PlexMatchCandidate, plexMovie: PlexPathCandidate) =>
   hasSameMovieFolder(movie, plexMovie);

@@ -170,7 +170,7 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                 movie={{
                   id: `plex-${result.id}`,
                   title: result.title,
-                  subtitle: [result.year, result.kind].filter(Boolean).join(" · "),
+                  subtitle: "",
                   plot: result.plot,
                   runtime: result.runtime,
                   rating: result.rating == null ? undefined : String(result.rating),

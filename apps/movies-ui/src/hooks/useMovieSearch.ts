@@ -249,7 +249,7 @@ export function useMovieSearch({
             return ((data.results ?? []) as PlexSearchResult[]).map((result) => ({
               id: `plex-${result.id}`,
               title: result.title,
-              subtitle: [result.year, result.kind].filter(Boolean).join(" · ") || null,
+              subtitle: null,
               diskid: null,
               source: "plex" as const,
             }));

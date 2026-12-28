@@ -157,6 +157,9 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                     imageUrl={result.hasPoster
                       ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(result.id)}`
                       : `${appBasePath ?? ""}/not_found.jpg`}
+                    bodyBackgroundImageUrl={result.hasPoster
+                      ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(result.id)}`
+                      : undefined}
                     sourceBadge="PLEX"
                     showUserFlags={false}
                     showMarkAsSeenButtons={false}

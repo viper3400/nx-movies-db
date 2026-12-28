@@ -221,7 +221,7 @@ export const MovieCard = ({
             </span>
             {sourceBadge && (
               <span className="relative inline-flex">
-                <Chip className="bg-orange-500 text-white" size="lg">{sourceBadge}</Chip>
+                <Chip className="bg-[#e5a00d] text-white" size="lg">{sourceBadge}</Chip>
                 {plexNameMatch && (
                   <span
                     aria-label={t("movie_card.plex_title_match_only")}

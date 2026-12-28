@@ -581,24 +581,29 @@ describes the settings most deployments need.</p>
 <tr>
 <th>Variable</th>
 <th>Purpose</th>
+<th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>DATABASE_URL</code></td>
-<td>Prisma connection string, for example <code>mysql://user:password@host:3306/videodb</code>.</td>
+<td>Prisma connection string.</td>
+<td><code>mysql://root:password@127.0.0.1:7200/videodb</code></td>
 </tr>
 <tr>
 <td><code>DATABASE_HOST</code>, <code>DATABASE_PORT</code>, <code>DATABASE_USER</code>, <code>DATABASE_PASSWORD</code>, <code>DATABASE_NAME</code></td>
 <td>Connection settings used by the service and database adapter. Keep these consistent with <code>DATABASE_URL</code>.</td>
+<td><code>DATABASE_HOST=127.0.0.1</code><br><code>DATABASE_PORT=7200</code><br><code>DATABASE_USER=root</code><br><code>DATABASE_PASSWORD=replace-me</code><br><code>DATABASE_NAME=videodb</code></td>
 </tr>
 <tr>
 <td><code>HOST</code>, <code>PORT</code></td>
-<td>Address and port used by the movies service. The service container listens on port <code>7100</code>.</td>
+<td>Address and port used by the movies service.</td>
+<td><code>HOST=0.0.0.0</code><br><code>PORT=7100</code></td>
 </tr>
 <tr>
 <td><code>JWT_SECRET</code></td>
-<td>Shared signing key used by the service and UI. Set a long, private value and use the same value for both services.</td>
+<td>Shared signing key used by the service and UI. Use the same long, private value for both services.</td>
+<td><code>replace-with-a-long-random-secret</code></td>
 </tr>
 </tbody>
 </table>
@@ -610,39 +615,73 @@ describes the settings most deployments need.</p>
 <tr>
 <th>Variable</th>
 <th>Purpose</th>
+<th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>GRAPHQL_URL</code></td>
-<td>GraphQL endpoint used by the UI's server-side proxy, such as <code>http://movies-service:7100/graphql</code> on a shared container network.</td>
+<td>GraphQL endpoint used by the UI's server-side proxy.</td>
+<td><code>http://movies-service:7100/graphql</code> (shared Docker network)</td>
 </tr>
 <tr>
 <td><code>GRAPHQL_PROXY_URL</code></td>
-<td>Optional URL used by the browser's Apollo client. Usually leave this unset to use the UI's <code>/api/graphql-proxy</code> route.</td>
+<td>Optional URL used by the browser's Apollo client. Usually leave unset to use the UI's <code>/api/graphql-proxy</code> route.</td>
+<td><code>https://movies.example.com/api/graphql-proxy</code></td>
 </tr>
 <tr>
 <td><code>APP_BASE_PATH</code></td>
-<td>Optional URL path prefix when hosting the UI below a domain root, for example <code>/movies</code>. Configure the reverse proxy to use the same path.</td>
+<td>Optional URL path prefix when hosting the UI below a domain root. Configure the reverse proxy to use the same path.</td>
+<td><code>/movies</code></td>
 </tr>
 <tr>
 <td><code>NEXTAUTH_URL</code></td>
-<td>Public URL of the authentication endpoint, including <code>/api/auth</code>, for example <code>https://movies.example.com/api/auth</code>.</td>
+<td>Public URL of the authentication endpoint, including <code>/api/auth</code>.</td>
+<td><code>https://movies.example.com/api/auth</code></td>
 </tr>
 <tr>
 <td><code>NEXTAUTH_SECRET</code></td>
 <td>Private secret used by NextAuth to sign sessions. Keep it stable across UI restarts and deployments.</td>
+<td><code>replace-with-a-long-random-secret</code></td>
 </tr>
 <tr>
 <td><code>GITHUB_ID</code>, <code>GITHUB_SECRET</code></td>
 <td>OAuth application credentials for GitHub sign-in.</td>
+<td><code>GITHUB_ID=your-github-client-id</code><br><code>GITHUB_SECRET=your-github-client-secret</code></td>
 </tr>
 <tr>
 <td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td>
 <td>OAuth application credentials for Google sign-in.</td>
+<td><code>GOOGLE_CLIENT_ID=your-google-client-id</code><br><code>GOOGLE_CLIENT_SECRET=your-google-client-secret</code></td>
+</tr>
+<tr>
+<td><code>PLEX_URL</code></td>
+<td>Base URL of the Plex Media Server, reachable from the movies UI server.</td>
+<td><code>http://plex:32400</code> (shared Docker network)</td>
+</tr>
+<tr>
+<td><code>PLEX_TOKEN</code></td>
+<td>Private Plex authentication token used by the UI server to search the library. Never expose it as a <code>NEXT_PUBLIC_*</code> variable.</td>
+<td><code>replace-with-your-private-plex-token</code></td>
 </tr>
 </tbody>
 </table>
+<p>For a Docker deployment, add the values to the same <code>.env</code> file used by
+<code>staging/docker-compose.yaml</code>. For example, when Plex is reachable as <code>plex</code> on
+the Docker network:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a># Plex Media Server address as seen from the movies-ui container
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>PLEX_URL=http://plex:32400
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a># Replace with a Plex token belonging to an account that can access the library
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>PLEX_TOKEN=replace-with-your-private-plex-token
+</span></code></pre></div>
+<p>If Plex runs directly on the host instead of in a container, use an address the
+UI container can reach (for example, <code>http://host.docker.internal:32400</code> on
+Docker Desktop, or the host's LAN address on Linux). <code>localhost</code> inside the UI
+container refers to that container, not the host. For a non-Docker UI install,
+use the Plex address reachable from the machine running the UI.</p>
+<p>Both values are required. After changing them, restart the UI container or
+process. If either value is missing, Plex search is unavailable and the
+<strong>Include Plex</strong> filter is hidden.</p>
 <p>The current UI auth route requires credentials for both GitHub and Google to be
 set, even if you plan to sign in with only one provider. Register the callback
 URL <code>&lt;your public UI URL&gt;/api/auth/callback/&lt;provider&gt;</code> with each provider you
@@ -657,32 +696,39 @@ collection access.</p>
 <tr>
 <th>Variable</th>
 <th>Purpose</th>
+<th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>COVER_IMAGE_PATH</code></td>
 <td>Directory containing cover image files, as seen by the UI container.</td>
+<td><code>/media/coverimages</code></td>
 </tr>
 <tr>
 <td><code>POSTER_IMAGE_PATH</code></td>
 <td>Directory containing poster/background image files, as seen by the UI container.</td>
+<td><code>/media/posterimages</code></td>
 </tr>
 <tr>
 <td><code>TMDB_READ_ACCESS_TOKEN</code></td>
 <td>Optional private TMDB read access token for metadata import. Do not expose it through a <code>NEXT_PUBLIC_*</code> variable.</td>
+<td><code>replace-with-your-tmdb-read-token</code></td>
 </tr>
 <tr>
 <td><code>TMDB_LANGUAGE</code></td>
-<td>Optional metadata language, such as <code>en-US</code> or <code>de-DE</code>.</td>
+<td>Optional metadata language.</td>
+<td><code>de-DE</code></td>
 </tr>
 <tr>
 <td><code>TMDB_COVER_IMAGE_SIZE</code></td>
-<td>Optional cover image size; defaults to <code>w500</code>.</td>
+<td>Optional TMDB cover image size; defaults to <code>w500</code>.</td>
+<td><code>w500</code></td>
 </tr>
 <tr>
 <td><code>TMDB_BACKGROUND_IMAGE_SIZE</code></td>
-<td>Optional background image size; defaults to <code>w1280</code>.</td>
+<td>Optional TMDB background image size; defaults to <code>w1280</code>.</td>
+<td><code>w1280</code></td>
 </tr>
 </tbody>
 </table>
@@ -695,10 +741,10 @@ paths.</p>
 and background size settings.</p>
 <h2 id="staging-image-deployment">Staging image deployment<a class="headerlink" href="#staging-image-deployment" title="Permanent link">&para;</a></h2>
 <p>The staging Compose file requires image tags and host media directories:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>MOVIES_SERVICE_VERSION=v1.0.0
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>MOVIES_UI_VERSION=v1.0.0
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>COVER_IMAGES_HOST_PATH=/srv/movies/covers
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>POSTER_IMAGES_HOST_PATH=/srv/movies/posters
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>MOVIES_SERVICE_VERSION=v1.0.0
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>MOVIES_UI_VERSION=v1.0.0
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>COVER_IMAGES_HOST_PATH=/srv/movies/covers
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>POSTER_IMAGES_HOST_PATH=/srv/movies/posters
 </span></code></pre></div>
 <p>Choose a service image version that includes the database migrations needed by
 the UI release. The Compose deployment runs Prisma migrations before starting
@@ -712,28 +758,34 @@ published host ports; their defaults are <code>7100</code> and <code>3000</code>
 <tr>
 <th>Variable</th>
 <th>Purpose</th>
+<th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>TEST_MODE</code>, <code>NEXT_PUBLIC_TEST_MODE</code></td>
 <td>Enable stub sessions for test runs. Do not enable them for a public deployment.</td>
+<td><code>false</code></td>
 </tr>
 <tr>
 <td><code>NEXT_PUBLIC_TEST_USERS</code></td>
 <td>Test-only fake user entries, used with test mode.</td>
+<td><code>"tester@example.com,Tester,2"</code></td>
 </tr>
 <tr>
 <td><code>E2E_BASE_URL</code></td>
 <td>Base URL used by the UI end-to-end tests.</td>
+<td><code>http://127.0.0.1:3000/movies</code></td>
 </tr>
 <tr>
 <td><code>NEXT_OUTPUT</code></td>
 <td>Selects the Next.js build output (<code>standalone</code>, <code>server</code>, or <code>export</code>).</td>
+<td><code>standalone</code></td>
 </tr>
 <tr>
 <td><code>APP_VERSION</code></td>
 <td>Optional override for the version returned by the API.</td>
+<td><code>dev</code></td>
 </tr>
 </tbody>
 </table>

@@ -248,6 +248,7 @@ describe("useMovieSearch", () => {
 
     await waitFor(() => {
       expect(result.current.suggestions).toHaveLength(2);
+      expect(result.current.suggestions?.map(({ id }) => id)).toEqual(["db-1", "plex-plex-2"]);
       expect(result.current.suggestions).toEqual(expect.arrayContaining([
         expect.objectContaining({
           id: "db-1",

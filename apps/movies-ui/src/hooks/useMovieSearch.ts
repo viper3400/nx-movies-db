@@ -18,6 +18,20 @@ const TAB_SEARCH_TEXT_KEY = "moviesSearchText";
 const RECENT_RANDOM_HISTORY_LIMIT = 100;
 const SUGGESTION_DEBOUNCE_MS = 250;
 
+const getSuggestionRank = (suggestion: MovieSuggestion, query: string) => {
+  const normalizedQuery = query.toLocaleLowerCase();
+  const title = suggestion.title?.toLocaleLowerCase() ?? "";
+  const subtitle = suggestion.subtitle?.toLocaleLowerCase() ?? "";
+  const diskId = suggestion.diskid?.toLocaleLowerCase() ?? "";
+
+  if (title === normalizedQuery) return 0;
+  if (title.startsWith(normalizedQuery)) return 1;
+  if (title.includes(normalizedQuery)) return 2;
+  if (subtitle.includes(normalizedQuery)) return 3;
+  if (diskId.startsWith(normalizedQuery)) return 4;
+  return 5;
+};
+
 // Helper to map IDs to labels
 const getNameFromId = (ids: string[], options: Array<{ label: string; value: string }>): string[] =>
   ids
@@ -277,8 +291,16 @@ export function useMovieSearch({
             hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
           ))
           .map((suggestion) => ({ ...suggestion, sourceNameOnly: false }));
+        const sortedSuggestions = [...mergedDatabaseSuggestions, ...unmatchedPlexSuggestions].sort((left, right) => {
+          const rankDifference = getSuggestionRank(left, query) - getSuggestionRank(right, query);
+          if (rankDifference !== 0) return rankDifference;
+          return (left.title ?? "").localeCompare(right.title ?? "", undefined, {
+            numeric: true,
+            sensitivity: "base",
+          });
+        });
         if (suggestionRequestRef.current === requestId) {
-          setSuggestions([...mergedDatabaseSuggestions, ...unmatchedPlexSuggestions]);
+          setSuggestions(sortedSuggestions);
         }
       }).catch(() => {
         if (suggestionRequestRef.current === requestId) setSuggestions([]);

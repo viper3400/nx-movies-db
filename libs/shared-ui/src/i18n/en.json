@@ -38,6 +38,7 @@
     "not_seen": "not seen",
     "times_seen": "times seen",
     "rating": "Rating",
+    "plex_title_match_only": "Plex title match only; file path does not match",
     "edit_label": "Edit",
     "expand_seasons": "Show season {{position}} of {{count}}",
     "collapse_seasons": "Hide seasons"

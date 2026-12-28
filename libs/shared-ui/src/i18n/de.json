@@ -38,6 +38,7 @@
     "not_seen": "noch nicht gesehen",
     "times_seen": "x gesehen",
     "rating": "Bewertung",
+    "plex_title_match_only": "Nur Plex-Titel stimmt überein; Dateipfad stimmt nicht überein",
     "edit_label": "Bearbeiten",
     "expand_seasons": "Staffel {{position}} von {{count}} anzeigen",
     "collapse_seasons": "Staffeln ausblenden"

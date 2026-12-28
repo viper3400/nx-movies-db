@@ -5,7 +5,7 @@ import { MovieCard, MovieCardDeck, ResultsStatusIndicator, SearchForm } from "@n
 import { MoviesDbSession } from "../interfaces";
 import PageEndObserver from "./page-end-observer";
 import { groupTvSeasons } from "./group-tv-seasons";
-import { hasObviousPlexMatch } from "../lib/plex-matching";
+import { hasObviousPlexMatch, hasSameMovieTitle } from "../lib/plex-matching";
 import { useTranslation } from "react-i18next";
 import {
   useAppBasePath,
@@ -58,7 +58,9 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
 
   const { t } = useTranslation();
   const unmatchedPlexResults = plexResults.filter(
-    (plexMovie) => !searchResult?.some((movie) => hasObviousPlexMatch(movie, plexMovie)),
+    (plexMovie) => !searchResult?.some((movie) =>
+      hasObviousPlexMatch(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+    ),
   );
 
   return (
@@ -119,7 +121,13 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
               imageBaseUrl={imageBaseUrl}
               posterImageBaseUrl={posterImageBaseUrl}
               getSourceBadge={(movie) =>
-                plexResults.some((plexMovie) => hasObviousPlexMatch(movie, plexMovie)) ? "PLEX" : undefined
+                plexResults.some((plexMovie) =>
+                  hasObviousPlexMatch(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+                ) ? "PLEX" : undefined
+              }
+              getPlexNameMatch={(movie) =>
+                plexResults.some((plexMovie) => hasSameMovieTitle(movie, plexMovie)) &&
+                !plexResults.some((plexMovie) => hasObviousPlexMatch(movie, plexMovie))
               }
               getDetailsUrl={(movie) => typeof appBasePath === "string" ? `${appBasePath}/details/${movie.id}` : undefined}
               loadSeenDatesForMovie={loadSeenDatesForMovie}
@@ -180,8 +188,6 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                     }}
                   />
                 ))
-              ) : plexConfigured ? (
-                <p className="text-sm text-default-500">No Plex results.</p>
               ) : null}
             </div>
           )}

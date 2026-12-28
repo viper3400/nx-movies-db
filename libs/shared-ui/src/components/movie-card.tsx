@@ -27,6 +27,7 @@ export interface MovieCardProps {
   showMarkAsSeenButtons?: boolean;
   showUserFlags?: boolean;
   sourceBadge?: string;
+  plexNameMatch?: boolean;
   loadSeenDatesForMovie: (movieId: string) => Promise<string[]>;
   loadUserFlagsForMovie: (movieId: string) => Promise<UserFlagsDTO>;
   updateFlagsForMovie: (flags: UserFlagsDTO) => Promise<void>;
@@ -53,6 +54,7 @@ export const MovieCard = ({
   showMarkAsSeenButtons,
   showUserFlags = true,
   sourceBadge,
+  plexNameMatch = false,
   loadSeenDatesForMovie,
   loadUserFlagsForMovie,
   updateFlagsForMovie,
@@ -217,7 +219,18 @@ export const MovieCard = ({
                 />
               )}
             </span>
-            {sourceBadge && <Chip className="bg-orange-500 text-white" size="lg">{sourceBadge}</Chip>}
+            {sourceBadge && (
+              <span className="relative inline-flex">
+                <Chip className="bg-orange-500 text-white" size="lg">{sourceBadge}</Chip>
+                {plexNameMatch && (
+                  <span
+                    aria-label={t("movie_card.plex_title_match_only")}
+                    title={t("movie_card.plex_title_match_only")}
+                    className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-danger ring-2 ring-background"
+                  />
+                )}
+              </span>
+            )}
             {movie.diskid && <Chip color="accent" variant="primary" size="lg">{movie.diskid}</Chip>}
           </div>
         </Card.Header>

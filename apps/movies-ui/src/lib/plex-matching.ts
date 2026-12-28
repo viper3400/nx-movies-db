@@ -41,5 +41,8 @@ export const hasSameMovieFolder = (movie: PlexMatchCandidate, plexMovie: PlexPat
   return Boolean(movieFolder && plexMovie.filePaths.some((filePath) => normalizeMovieFolder(filePath) === movieFolder));
 };
 
+export const hasSameMovieTitle = (movie: PlexMatchCandidate, plexMovie: PlexPathCandidate) =>
+  normalizeMovieTitle(movie.title) === normalizeMovieTitle(plexMovie.title);
+
 export const hasObviousPlexMatch = (movie: PlexMatchCandidate, plexMovie: PlexPathCandidate) =>
-  normalizeMovieTitle(movie.title) === normalizeMovieTitle(plexMovie.title) && hasSameMovieFolder(movie, plexMovie);
+  hasSameMovieFolder(movie, plexMovie);

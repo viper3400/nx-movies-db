@@ -25,6 +25,7 @@ const defaultFilters: MovieSearchFilters = {
   filterForWatchAgain: false,
   filterForMediaTypes: [],
   filterForGenres: [],
+  includePlex: false,
   randomExcludeDeleted: true,
   stackTvSeasons: true,
 };
@@ -36,6 +37,7 @@ const nonDefaultFilters: MovieSearchFilters = {
   filterForWatchAgain: false,
   filterForMediaTypes: ["1", "5"],
   filterForGenres: ["1", "3"],
+  includePlex: false,
   randomExcludeDeleted: false,
   stackTvSeasons: true,
 };

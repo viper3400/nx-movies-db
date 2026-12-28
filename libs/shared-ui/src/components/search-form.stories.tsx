@@ -20,6 +20,7 @@ export const Default: Story = {
       filterForWatchAgain: false,
       filterForMediaTypes: [],
       filterForGenres: [],
+      includePlex: false,
       tvSeriesMode: "INCLUDE_TVSERIES",
       deleteMode: "EXCLUDE_DELETED",
       randomExcludeDeleted: true,

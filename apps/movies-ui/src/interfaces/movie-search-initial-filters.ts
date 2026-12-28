@@ -7,6 +7,7 @@ export const moviesSearchInitialFilters: MovieSearchFilters = {
   filterForWatchAgain: false,
   filterForMediaTypes: [],
   filterForGenres: [],
+  includePlex: false,
   randomExcludeDeleted: true,
   stackTvSeasons: true,
 };

@@ -4,6 +4,7 @@ export interface Movie {
   title: string;
   subtitle: string;
   diskid?: string; // Optional
+  filename?: string | null;
   mediaType: string;
   genres: string[];
   ownerid: number;

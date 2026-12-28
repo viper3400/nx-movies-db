@@ -7,6 +7,7 @@ export interface MovieSearchFilters {
   filterForWatchAgain: boolean;
   filterForMediaTypes: string[];
   filterForGenres: string[];
+  includePlex: boolean;
   randomExcludeDeleted: boolean;
   stackTvSeasons: boolean;
 }

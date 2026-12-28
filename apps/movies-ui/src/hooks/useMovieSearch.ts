@@ -9,6 +9,7 @@ interface UseMovieSearchProps {
   session: { userName: string };
   availableMediaTypes: Array<{ label: string; value: string }>;
   availableGenres: Array<{ label: string; value: string }>;
+  plexAvailable?: boolean;
 }
 
 const SEARCH_STATE_KEY = "moviesSearchState";
@@ -40,6 +41,19 @@ type LastSearch = {
   random: boolean;
 };
 
+export type PlexSearchResult = {
+  id: string;
+  title: string;
+  year?: number;
+  kind: string;
+  plot: string;
+  runtime?: number;
+  rating?: number | string;
+  genres: string[];
+  filePaths: string[];
+  hasPoster: boolean;
+};
+
 export const mergeRecentRandomMovieIds = (currentIds: string[], newIds: string[], limit = RECENT_RANDOM_HISTORY_LIMIT) =>
   [...currentIds, ...newIds].reduce<string[]>((acc, id) => {
     const normalizedId = String(id);
@@ -55,6 +69,7 @@ export function useMovieSearch({
   session,
   availableMediaTypes,
   availableGenres,
+  plexAvailable = true,
 }: UseMovieSearchProps) {
   // Helpers for robust equality and normalization
   const sameSet = (a: string[] = [], b: string[] = []) => {
@@ -69,6 +84,7 @@ export function useMovieSearch({
     a.tvSeriesMode === b.tvSeriesMode &&
     a.filterForFavorites === b.filterForFavorites &&
     a.filterForWatchAgain === b.filterForWatchAgain &&
+    a.includePlex === b.includePlex &&
     sameSet(a.filterForMediaTypes, b.filterForMediaTypes) &&
     sameSet(a.filterForGenres, b.filterForGenres) &&
     a.randomExcludeDeleted === b.randomExcludeDeleted &&
@@ -105,6 +121,9 @@ export function useMovieSearch({
 
   const { filters, searchText, recentRandomMovieIds, autocompleteEnabled } = searchState;
   const [searchResult, setSearchResult] = useState<Movie[]>();
+  const [plexResults, setPlexResults] = useState<PlexSearchResult[]>([]);
+  const [plexConfigured, setPlexConfigured] = useState<boolean | undefined>();
+  const [plexSearchFailed, setPlexSearchFailed] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
@@ -372,6 +391,24 @@ export function useMovieSearch({
         page * 10
       );
 
+      if (page === 0) {
+        setPlexResults([]);
+        setPlexSearchFailed(false);
+        setPlexConfigured(undefined);
+        if (plexAvailable && filters.includePlex && query.trim()) {
+          try {
+            const response = await fetch(`/api/plex/search?q=${encodeURIComponent(query.trim())}`, { cache: "no-store" });
+            if (!response.ok) throw new Error("Plex search request failed.");
+            const plexData = await response.json();
+            setPlexResults(plexData.results ?? []);
+            setPlexConfigured(Boolean(plexData.configured));
+          } catch {
+            setPlexResults([]);
+            setPlexSearchFailed(true);
+          }
+        }
+      }
+
       const list = data?.videos?.videos ?? [];
       const total = data?.videos?.requestMeta?.totalCount ?? 0;
       setTotalMoviesCount(total);
@@ -414,6 +451,9 @@ export function useMovieSearch({
     setSearchText,
     invalidSearch: false, // No validation needed
     searchResult,
+    plexResults,
+    plexConfigured,
+    plexSearchFailed,
     loading,
     validateSearch: () => true, // No validation needed
     totalMoviesCount,

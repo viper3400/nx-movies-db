@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { MovieCardDeck, ResultsStatusIndicator, SearchForm } from "@nx-movies-db/shared-ui";
+import { MovieCard, MovieCardDeck, ResultsStatusIndicator, SearchForm } from "@nx-movies-db/shared-ui";
 import { MoviesDbSession } from "../interfaces";
 import PageEndObserver from "./page-end-observer";
 import { groupTvSeasons } from "./group-tv-seasons";
+import { hasObviousPlexMatch } from "../lib/plex-matching";
 import { useTranslation } from "react-i18next";
 import {
   useAppBasePath,
@@ -16,9 +17,10 @@ import {
 
 interface MovieComponentProperties {
   session: MoviesDbSession;
+  plexConfigured: boolean;
 }
 
-export const MovieComponent = ({ session }: MovieComponentProperties) => {
+export const MovieComponent = ({ session, plexConfigured }: MovieComponentProperties) => {
   const resultsContainerRef = useRef<HTMLDivElement | null>(null);
   const { availableMediaTypes, availableGenres } = useAvailableMediaAndGenres();
   const { appBasePath, imageBaseUrl, posterImageBaseUrl } = useAppBasePath();
@@ -47,11 +49,17 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
     hasSearchResults,
     loading,
     searchResult,
+    plexResults,
+    plexConfigured: plexSearchConfigured,
+    plexSearchFailed,
     isDefaultFilter,
     handleNextPageTrigger,
-  } = useMovieSearch({ session, availableMediaTypes, availableGenres });
+  } = useMovieSearch({ session, availableMediaTypes, availableGenres, plexAvailable: plexConfigured });
 
   const { t } = useTranslation();
+  const unmatchedPlexResults = plexResults.filter(
+    (plexMovie) => !searchResult?.some((movie) => hasObviousPlexMatch(movie, plexMovie)),
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-user-preferences-loaded={preferencesLoaded ? "true" : "false"}>
@@ -92,6 +100,7 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
             } : undefined}
             mediaTypes={availableMediaTypes ?? []}
             genres={availableGenres ?? []}
+            plexConfigured={plexConfigured}
           />
         </div>
         {exportFailed && (
@@ -109,6 +118,9 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
               loadUserFlagsForMovie={loadUserFlagsForMovie}
               imageBaseUrl={imageBaseUrl}
               posterImageBaseUrl={posterImageBaseUrl}
+              getSourceBadge={(movie) =>
+                plexResults.some((plexMovie) => hasObviousPlexMatch(movie, plexMovie)) ? "PLEX" : undefined
+              }
               getDetailsUrl={(movie) => typeof appBasePath === "string" ? `${appBasePath}/details/${movie.id}` : undefined}
               loadSeenDatesForMovie={loadSeenDatesForMovie}
               updateFlagsForMovie={updateUserFlagsForMovie}
@@ -122,11 +134,59 @@ export const MovieComponent = ({ session }: MovieComponentProperties) => {
               }}
             />
           )}
+          {plexConfigured && filters.includePlex && searchResult !== undefined && (
+            <div className="mt-4 space-y-4" data-testid="plex-search-results">
+              {plexSearchFailed ? (
+                <p className="text-sm text-warning">Plex search is unavailable right now.</p>
+              ) : unmatchedPlexResults.length ? (
+                unmatchedPlexResults.map((result) => (
+                  <MovieCard
+                    key={result.id}
+                    movie={{
+                      id: `plex-${result.id}`,
+                      title: result.title,
+                      subtitle: [result.year, result.kind].filter(Boolean).join(" · "),
+                      plot: result.plot,
+                      runtime: result.runtime,
+                      rating: result.rating == null ? undefined : String(result.rating),
+                      genres: result.genres,
+                      mediaType: "Plex",
+                      ownerid: 0,
+                      istv: result.kind === "TV",
+                    }}
+                    imageUrl={result.hasPoster
+                      ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(result.id)}`
+                      : `${appBasePath ?? ""}/not_found.jpg`}
+                    sourceBadge="PLEX"
+                    showUserFlags={false}
+                    showMarkAsSeenButtons={false}
+                    loadSeenDatesForMovie={async () => []}
+                    loadUserFlagsForMovie={async (movieId) => ({
+                      movieId,
+                      isFavorite: false,
+                      isWatchAgain: false,
+                    })}
+                    updateFlagsForMovie={async () => undefined}
+                    setUserSeenDateForMovie={async () => undefined}
+                    deleteUserSeenDateForMovie={async () => undefined}
+                    langResources={{
+                      seenTodayLabel: t("movie_card.seen_today"),
+                      chooseDateLabel: t("movie_card.choose_date"),
+                      deletedEntryLabel: t("movie_card.deleted_entry"),
+                      editLabel: t("movie_card.edit_label"),
+                    }}
+                  />
+                ))
+              ) : plexConfigured ? (
+                <p className="text-sm text-default-500">No Plex results.</p>
+              ) : null}
+            </div>
+          )}
         </div>
 
         <ResultsStatusIndicator
           isLoading={loading}
-          hasNoResults={searchResult?.length === 0}
+          hasNoResults={searchResult?.length === 0 && (!filters.includePlex || plexSearchConfigured === false || plexResults.length === 0)}
           hasNoMoreResults={
             searchResult?.length === totalMoviesCount && totalMoviesCount !== 0
           }

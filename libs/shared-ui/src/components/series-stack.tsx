@@ -6,6 +6,7 @@ export interface SeriesStackProps {
   movies: Movie[];
   imageBaseUrl: string;
   getImageUrl?: (movie: Movie) => string;
+  getSourceBadge?: (movie: Movie) => string | undefined;
   posterImageBaseUrl?: string;
   getDetailsUrl?: (movie: Movie) => string | undefined;
   loadSeenDatesForMovie: (movieId: string) => Promise<string[]>;
@@ -20,6 +21,7 @@ export const SeriesStack = ({
   movies,
   imageBaseUrl,
   getImageUrl,
+  getSourceBadge,
   posterImageBaseUrl,
   getDetailsUrl,
   loadSeenDatesForMovie,
@@ -57,6 +59,7 @@ export const SeriesStack = ({
     <MovieCard
       key={movie.id}
       movie={movie}
+      sourceBadge={getSourceBadge?.(movie)}
       imageUrl={getImageUrl?.(movie) ?? `${imageBaseUrl}/${movie.id}`}
       bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${movie.id}` : undefined}
       detailsUrl={getDetailsUrl?.(movie)}

@@ -39,6 +39,68 @@ describe("useMovieSearch", () => {
     saveUserSearchPreferencesMock.mockResolvedValue();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete (global as any).fetch;
+  });
+
+  it("includes optional Plex search results when the Plex filter is enabled", async () => {
+    getMoviesMock.mockResolvedValue({
+      videos: { videos: [makeMovie("1")], requestMeta: { totalCount: 1 } },
+    } as any);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configured: true,
+        results: [{
+          id: "plex-7",
+          title: "Plex Movie",
+          year: 2024,
+          kind: "Movie",
+          plot: "A movie from Plex.",
+          runtime: 110,
+          rating: 8.1,
+          genres: ["Drama"],
+          filePaths: ["/media/Movies/Plex Movie/Plex Movie.mkv"],
+          hasPoster: true,
+        }],
+      }),
+    } as Response);
+    (global as any).fetch = fetchMock;
+
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+    }));
+    await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
+
+    act(() => {
+      result.current.setFilters({ ...result.current.filters, includePlex: true });
+      result.current.setSearchText("Plex Movie");
+    });
+    await act(async () => {
+      await result.current.handleSearchSubmit({ preventDefault: jest.fn() } as any);
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/plex/search?q=Plex%20Movie", { cache: "no-store" });
+    expect(result.current.plexResults).toEqual([
+      {
+        id: "plex-7",
+        title: "Plex Movie",
+        year: 2024,
+        kind: "Movie",
+        plot: "A movie from Plex.",
+        runtime: 110,
+        rating: 8.1,
+        genres: ["Drama"],
+        filePaths: ["/media/Movies/Plex Movie/Plex Movie.mkv"],
+        hasPoster: true,
+      },
+    ]);
+    expect(result.current.plexConfigured).toBe(true);
+  });
+
   it("loads and persists filters for the active user through the preferences API", async () => {
     const storedFilters = { ...moviesSearchInitialFilters, filterForFavorites: true };
     const storedPreferences = { filters: storedFilters, autocompleteEnabled: false };
@@ -292,6 +354,7 @@ describe("useMovieSearch", () => {
         filterForWatchAgain: false,
         filterForMediaTypes: [],
         filterForGenres: [],
+        includePlex: false,
         randomExcludeDeleted: true,
       },
       searchText: "",
@@ -355,6 +418,7 @@ describe("useMovieSearch", () => {
         filterForWatchAgain: false,
         filterForMediaTypes: [],
         filterForGenres: [],
+        includePlex: false,
         randomExcludeDeleted: true,
       },
       searchText: "",

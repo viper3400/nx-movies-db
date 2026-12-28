@@ -10,6 +10,7 @@ interface FilterDrawerProperties {
   isDefaultFilter: boolean;
   mediaTypes: CheckboxValue[];
   genres: CheckboxValue[];
+  plexConfigured?: boolean;
   dataTestId?: string;
 }
 export function FilterDrawer(
@@ -19,6 +20,7 @@ export function FilterDrawer(
     isDefaultFilter,
     mediaTypes,
     genres,
+    plexConfigured = true,
     dataTestId,
   }: FilterDrawerProperties) {
   const [isOpen, setIsOpen] = useState(false);
@@ -119,6 +121,20 @@ export function FilterDrawer(
                           {t("search.watchagainMoviesFilterLabel")}
                         </Switch.Content>
                       </Switch>
+                      {plexConfigured && (
+                        <Switch
+                          data-testid="include-plex-filter"
+                          isSelected={local.includePlex}
+                          onChange={createLocalUpdater("includePlex")}
+                        >
+                          <Switch.Content>
+                            <Switch.Control>
+                              <Switch.Thumb />
+                            </Switch.Control>
+                            Include Plex
+                          </Switch.Content>
+                        </Switch>
+                      )}
                     </div>
                     <Accordion className="mt-4">
                       <Accordion.Item

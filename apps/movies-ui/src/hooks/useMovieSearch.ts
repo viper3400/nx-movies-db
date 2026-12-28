@@ -84,7 +84,7 @@ export function useMovieSearch({
   session,
   availableMediaTypes,
   availableGenres,
-  plexAvailable = true,
+  plexAvailable = false,
 }: UseMovieSearchProps) {
   // Helpers for robust equality and normalization
   const sameSet = (a: string[] = [], b: string[] = []) => {

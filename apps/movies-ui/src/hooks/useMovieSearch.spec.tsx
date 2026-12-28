@@ -44,6 +44,18 @@ describe("useMovieSearch", () => {
     delete (global as any).fetch;
   });
 
+  it("enables Plex by default", async () => {
+    const { result } = renderHook(() => useMovieSearch({
+      session,
+      availableMediaTypes: [],
+      availableGenres: [],
+      plexAvailable: true,
+    }));
+
+    await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
+    expect(result.current.filters.includePlex).toBe(true);
+  });
+
   it("includes optional Plex search results when the Plex filter is enabled", async () => {
     getMoviesMock.mockResolvedValue({
       videos: { videos: [makeMovie("1")], requestMeta: { totalCount: 1 } },
@@ -72,6 +84,7 @@ describe("useMovieSearch", () => {
       session,
       availableMediaTypes: [],
       availableGenres: [],
+      plexAvailable: true,
     }));
     await waitFor(() => expect(result.current.preferencesLoaded).toBe(true));
 

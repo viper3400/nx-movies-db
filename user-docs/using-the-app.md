@@ -20,6 +20,13 @@ together. These filter settings and the autocomplete choice are saved for your
 signed-in account; search text is kept only in the current browser tab. See
 [Search filters and preferences](filters.md) for details.
 
+If the administrator has connected a Plex Media Server, turn on **Include
+Plex** in the filter panel to search its library alongside your collection.
+When a title exists in both places, it appears once as a collection result with
+a Plex indicator. Titles found only in Plex appear as separate results. Plex
+search uses the same text entered in the collection search; selecting a
+suggestion takes you to the combined results.
+
 When search results are available, use the export action to download those
 results as a CSV file.
 

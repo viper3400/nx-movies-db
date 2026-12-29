@@ -1,6 +1,7 @@
 import { signApiToken } from "../../../lib/graphql-auth";
 import { parseUserString } from "../../../lib/allowed-user-parser";
 import { MoviesDbSession } from "../../../interfaces";
+import { cookies } from "next/headers";
 
 const CURRENT_USER_QUERY = `
   query CurrentUser {
@@ -8,6 +9,7 @@ const CURRENT_USER_QUERY = `
       id
       name
       email
+      permissions
     }
   }
 `;
@@ -18,6 +20,7 @@ interface CurrentUserResponse {
       id: number;
       name: string;
       email: string | null;
+      permissions: number | null;
     } | null;
   };
 }
@@ -51,12 +54,17 @@ export async function getAllowedSession() {
   if (process.env.TEST_MODE === "true") {
     const testUsersEnv = process.env.NEXT_PUBLIC_TEST_USERS ?? "";
     const users = testUsersEnv ? parseUserString(testUsersEnv) : [];
-    const u = users[0] ?? { email: "tester@example.com", name: "Tester", id: 1 };
+    const selectedEmail = (await cookies()).get("movies-e2e-user")?.value;
+    const u =
+      users.find((user) => user.email === selectedEmail) ??
+      users[0] ??
+      { email: "tester@example.com", name: "Tester", id: 1, permissions: 20 };
     const moviesDbSession: MoviesDbSession = {
       userName: u.name,
       eMail: u.email,
       ownerId: u.id,
       avatarUrl: "",
+      permissions: u.permissions ?? 20,
     };
     return moviesDbSession;
   }
@@ -74,6 +82,7 @@ export async function getAllowedSession() {
     eMail: currentUser.email,
     ownerId: currentUser.id,
     avatarUrl: session.user.image ?? "",
+    permissions: currentUser.permissions ?? 0,
   };
   return moviesDbSession;
 }

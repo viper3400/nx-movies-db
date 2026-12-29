@@ -3,4 +3,5 @@ export interface MoviesDbSession {
   ownerId: number;
   eMail: string;
   avatarUrl: string;
+  permissions: number;
 }

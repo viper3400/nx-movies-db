@@ -2,6 +2,7 @@ export interface AllowedUser {
   email: string;
   name: string;
   id: number;
+  permissions?: number;
 }
 
 export function parseUserString(input: string): AllowedUser[] {
@@ -10,7 +11,7 @@ export function parseUserString(input: string): AllowedUser[] {
 
   // Map each entry to a User object
   const users: AllowedUser[] = userEntries.map(entry => {
-    const [email, name, idStr] = entry.split(",");
+    const [email, name, idStr, permissionsStr] = entry.split(",");
 
     // Convert idStr to a number
     const id = parseInt(idStr, 10);
@@ -18,7 +19,8 @@ export function parseUserString(input: string): AllowedUser[] {
     return {
       email: email.trim(),
       name: name.trim(),
-      id: isNaN(id) ? 0 : id // Default to 0 if id is not a valid number
+      id: isNaN(id) ? 0 : id, // Default to 0 if id is not a valid number
+      ...(permissionsStr === undefined ? {} : { permissions: parseInt(permissionsStr, 10) }),
     };
   });
 

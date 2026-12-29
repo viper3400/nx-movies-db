@@ -80,19 +80,23 @@ the app, stop the `dev:all` process with `Ctrl+C`.
 
 ## Run in test mode
 
-Test mode supplies a stub user and does not require a real OAuth sign-in. The
-workspace's e2e launcher configures the test-mode variables and local service
-defaults for you:
+Test mode supplies synthetic users and does not require a real OAuth sign-in.
+The workspace's e2e launcher configures a normal user (`tester@example.com`,
+owner ID `2`) and an admin (`d@example.com`, owner ID `3`), along with the
+test-mode variables and local service defaults:
 
 ```bash
 npm run db:start
 npm run dev:e2e
 ```
 
-Open <http://localhost:3000>. The default stub account is
-`tester@example.com` (display name `Tester`, owner ID `2`). Keep this mode
-limited to local development and automated tests; do not enable it in a public
-deployment.
+Open <http://localhost:3000>. The default stub account is `tester@example.com`
+(display name `Tester`, owner ID `2`). Serenity/JS user-management scenarios
+select the configured identity with the `movies-e2e-user` cookie. Their
+Playwright setup supplies a synthetic response from the NextAuth session
+endpoint; the app's server-side user-management authorization still runs
+normally. Keep test mode limited to local development and automated tests; do
+not enable it in a public deployment.
 
 ## Run browser end-to-end tests
 

@@ -5,5 +5,6 @@ export const CurrentUser = builder.simpleObject("CurrentUser", {
     id: t.int(),
     name: t.string(),
     email: t.string({ nullable: true }),
+    permissions: t.int({ nullable: true }),
   }),
 });

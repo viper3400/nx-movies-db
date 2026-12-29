@@ -104,6 +104,11 @@ export async function getManagedUsers(): Promise<ActionResult<ManagedUser[]>> {
   return result.ok ? { ok: true, data: result.data.usersForManagement } : result;
 }
 
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  const session = await getAllowedSession();
+  return session?.permissions === 15;
+}
+
 export async function createAllowedUser(
   name: string,
   email: string,

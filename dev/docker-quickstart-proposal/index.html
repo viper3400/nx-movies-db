@@ -31,7 +31,7 @@
     
     
       
-        <title>Docker quick start (proposal) - Nx Movies DB</title>
+        <title>Docker quick-start proposal (unvalidated) - Nx Movies DB</title>
       
     
     
@@ -114,7 +114,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Docker quick start (proposal)
+              Docker quick-start proposal (unvalidated)
             
           </span>
         </div>
@@ -233,9 +233,25 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../using-the-app/" class="md-nav__link">
+    
+    
+    
+    
+      
         
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -248,13 +264,49 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Using the app
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../using-the-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
       </a>
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
   
@@ -278,9 +330,71 @@
     </li>
   
 
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
     
       
       
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Administrators
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Administrators
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
   
   
   
@@ -304,9 +418,10 @@
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
     
@@ -330,7 +445,7 @@
   <span class="md-ellipsis">
     
   
-  Docker quick start (proposal)
+  Docker quick-start proposal (unvalidated)
 
     
   </span>
@@ -347,7 +462,7 @@
   <span class="md-ellipsis">
     
   
-  Docker quick start (proposal)
+  Docker quick-start proposal (unvalidated)
 
     
   </span>
@@ -428,10 +543,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#implementation-notes-for-the-docs" class="md-nav__link">
+  <a href="#validation-required-before-publication-as-a-supported-guide" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Implementation notes for the docs
+        Validation required before publication as a supported guide
       </span>
     </span>
   </a>
@@ -441,6 +556,15 @@
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -460,7 +584,7 @@
   <span class="md-ellipsis">
     
   
-  Developer setup
+  Developers
 
     
   </span>
@@ -556,10 +680,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#implementation-notes-for-the-docs" class="md-nav__link">
+  <a href="#validation-required-before-publication-as-a-supported-guide" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Implementation notes for the docs
+        Validation required before publication as a supported guide
       </span>
     </span>
   </a>
@@ -586,7 +710,12 @@
   
 
 
-<h1 id="proposal-run-an-empty-collection-from-published-docker-images">Proposal: run an empty collection from published Docker images<a class="headerlink" href="#proposal-run-an-empty-collection-from-published-docker-images" title="Permanent link">&para;</a></h1>
+<h1 id="unvalidated-proposal-run-an-empty-collection-from-published-docker-images">Unvalidated proposal: run an empty collection from published Docker images<a class="headerlink" href="#unvalidated-proposal-run-an-empty-collection-from-published-docker-images" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Not a supported installation guide.</strong> This walkthrough has not been
+validated against a published release and fresh database. Use it only as a
+proposal until those checks are complete.</p>
+</blockquote>
 <p>This quick start is intended for someone who wants to try Nx Movies DB locally
 without cloning the repository. It uses the published UI and service images,
 creates a new MySQL database, and leaves the movie collection empty. It should
@@ -717,7 +846,7 @@ the named volume:</p>
 </span></code></pre></div>
 <p>This deletes the database, including any movie entries and the authorized-user
 row. Do not use this command if you want to keep your collection.</p>
-<h2 id="implementation-notes-for-the-docs">Implementation notes for the docs<a class="headerlink" href="#implementation-notes-for-the-docs" title="Permanent link">&para;</a></h2>
+<h2 id="validation-required-before-publication-as-a-supported-guide">Validation required before publication as a supported guide<a class="headerlink" href="#validation-required-before-publication-as-a-supported-guide" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Verify a release tag is publicly pullable and that both image tags exist
   before publishing this as the supported path.</li>

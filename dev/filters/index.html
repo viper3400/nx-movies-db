@@ -231,11 +231,29 @@
       
   
   
+    
   
   
-    <li class="md-nav__item">
-      <a href="../using-the-app/" class="md-nav__link">
+  
+    
+    
+    
+    
+      
         
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -248,13 +266,49 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Using the app
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../using-the-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
       </a>
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
     
@@ -332,6 +386,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-filters-affect-searches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How filters affect searches
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-preferences-are-saved" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -349,9 +414,69 @@
     </li>
   
 
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
     
       
       
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Administrators
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Administrators
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
   
   
   
@@ -375,9 +500,10 @@
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
   
@@ -390,7 +516,7 @@
   <span class="md-ellipsis">
     
   
-  Docker quick start (proposal)
+  Docker quick-start proposal (unvalidated)
 
     
   </span>
@@ -398,6 +524,15 @@
   
 
       </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -416,7 +551,7 @@
   <span class="md-ellipsis">
     
   
-  Developer setup
+  Developers
 
     
   </span>
@@ -468,6 +603,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-filters-affect-searches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How filters affect searches
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-preferences-are-saved" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -499,8 +645,11 @@
 
 
 <h1 id="search-filters-and-preferences">Search filters and preferences<a class="headerlink" href="#search-filters-and-preferences" title="Permanent link">&para;</a></h1>
-<p>Open the filter panel next to the movie search to narrow the collection. Changes
-are applied to the next search and saved automatically for the signed-in user.</p>
+<p>Open the filter panel next to <strong>Filmsuche</strong> (collection search) to narrow the
+collection. Filter changes are saved automatically for the signed-in user.
+Applying a change updates the current search when there is an active search;
+after a random pick, changing filters clears the results instead. See below for
+the random-pick behavior.</p>
 <h2 id="filter-panel">Filter panel<a class="headerlink" href="#filter-panel" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -550,6 +699,19 @@ are applied to the next search and saved automatically for the signed-in user.</
 </table>
 <p>The autocomplete control beside the search field turns search suggestions on or
 off.</p>
+<h2 id="how-filters-affect-searches">How filters affect searches<a class="headerlink" href="#how-filters-affect-searches" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Selected media types and genres narrow results. With no selections, those
+  categories do not limit results.</li>
+<li>The TV-series and deleted-entry controls each offer include, exclude, and
+  only modes.</li>
+<li>Random picks clear the search text but continue to use the active filters.
+  <strong>Exclude deleted from random picks</strong> can exclude deleted entries from random
+  results even when ordinary searches include them.</li>
+<li><strong>Stack TV seasons</strong> changes result presentation; it does not change which
+  entries match.</li>
+<li>Submitting an empty search is a way to browse using filters alone.</li>
+</ul>
 <h2 id="where-preferences-are-saved">Where preferences are saved<a class="headerlink" href="#where-preferences-are-saved" title="Permanent link">&para;</a></h2>
 <p>Filter panel settings and the autocomplete choice are saved in the application
 database for your signed-in user. They are restored when you sign in again, so
@@ -558,8 +720,8 @@ automatically when changed; there is no separate save button.</p>
 <p>The search text itself is not a saved user preference. It is kept in the current
 browser tab only.</p>
 <p>If you used an older version that saved filters in browser storage, those
-settings are copied into your user preferences the first time the updated app
-loads them. After that, the database preference is used.</p>
+settings may be copied into your user preferences when the updated app loads
+them. After that, the account preference is used.</p>
 
 
 

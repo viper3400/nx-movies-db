@@ -233,9 +233,25 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../using-the-app/" class="md-nav__link">
+    
+    
+    
+    
+      
         
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -248,13 +264,49 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Using the app
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../using-the-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
       </a>
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
   
@@ -278,9 +330,71 @@
     </li>
   
 
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
     
       
       
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Administrators
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Administrators
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
   
   
     
@@ -408,9 +522,10 @@
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
   
@@ -423,7 +538,7 @@
   <span class="md-ellipsis">
     
   
-  Docker quick start (proposal)
+  Docker quick-start proposal (unvalidated)
 
     
   </span>
@@ -431,6 +546,15 @@
   
 
       </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -449,7 +573,7 @@
   <span class="md-ellipsis">
     
   
-  Developer setup
+  Developers
 
     
   </span>
@@ -565,6 +689,8 @@
 
 
 <h1 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h1>
+<p>This reference is for administrators deploying or configuring Nx Movies DB. For
+everyday use, see <a href="../using-the-app/">Using Nx Movies DB</a>.</p>
 <p>Nx Movies DB reads its runtime settings from environment variables. For a local
 checkout, create a root <code>.env</code> file from the committed example:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
@@ -686,7 +812,9 @@ process. If either value is missing, Plex search is unavailable and the
 set, even if you plan to sign in with only one provider. Register the callback
 URL <code>&lt;your public UI URL&gt;/api/auth/callback/&lt;provider&gt;</code> with each provider you
 intend to use (for example,
-<code>https://movies.example.com/api/auth/callback/github</code>).</p>
+<code>https://movies.example.com/api/auth/callback/github</code>). OAuth provider setup
+does not authorize users by itself: an administrator must also allow the user's
+email in the application.</p>
 <p>Sign-in is also restricted to email addresses present in the database's
 <code>videodb_users.email</code> records. Configuring an OAuth provider alone does not grant
 collection access.</p>

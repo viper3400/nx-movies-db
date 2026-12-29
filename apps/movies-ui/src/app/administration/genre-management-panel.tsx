@@ -94,13 +94,20 @@ export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
           {t("genre_management.name")}
           <input
             className="min-h-10 rounded-lg border border-border bg-background px-3"
+            data-testid="genre-management-add-input"
             maxLength={255}
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <Button isPending={pending} type="submit">{t("genre_management.add")}</Button>
+        <Button
+          data-testid="genre-management-add-button"
+          isPending={pending}
+          type="submit"
+        >
+          {t("genre_management.add")}
+        </Button>
       </form>
       <GenreManagementTable
         genres={managedGenres}

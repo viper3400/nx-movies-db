@@ -64,15 +64,22 @@ export function GenreManagementTable({
                         <input
                           aria-label={t("genre_management.name")}
                           className="min-h-9 min-w-0 rounded-lg border border-border bg-background px-2"
+                          data-testid={`genre-management-edit-input-${genre.id}`}
                           maxLength={255}
                           required
                           value={editingName}
                           onChange={(event) => onRenameNameChange(event.target.value)}
                         />
-                        <Button size="sm" type="submit" isPending={isPending}>
+                        <Button
+                          data-testid={`genre-management-save-${genre.id}`}
+                          size="sm"
+                          type="submit"
+                          isPending={isPending}
+                        >
                           {t("genre_management.save")}
                         </Button>
                         <Button
+                          data-testid={`genre-management-rename-${genre.id}`}
                           size="sm"
                           type="button"
                           variant="outline"
@@ -91,6 +98,7 @@ export function GenreManagementTable({
                     {editingGenreId !== genre.id && (
                       <div className="flex flex-wrap gap-2">
                         <Button
+                          data-testid={`genre-management-rename-${genre.id}`}
                           size="sm"
                           variant="outline"
                           isDisabled={isPending}
@@ -99,6 +107,7 @@ export function GenreManagementTable({
                           {t("genre_management.rename")}
                         </Button>
                         <Button
+                          data-testid={`genre-management-delete-${genre.id}`}
                           size="sm"
                           variant="danger-soft"
                           isDisabled={isPending || genre.movieCount > 0}

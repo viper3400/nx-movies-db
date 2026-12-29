@@ -51,15 +51,12 @@ export function GenreManagementTable({
             </Table.Header>
             <Table.Body>
               {genres.map((genre) => (
-                <Table.Row
-                  key={genre.id}
-                  id={genre.id}
-                  data-testid={`genre-management-row-${genre.id}`}
-                >
+                <Table.Row key={genre.id} id={genre.id}>
                   <Table.Cell>
                     {editingGenreId === genre.id ? (
                       <form
                         className="flex gap-2"
+                        data-testid={`genre-management-edit-form-${genre.id}`}
                         onSubmit={(event) => {
                           event.preventDefault();
                           onRename(genre.id);
@@ -94,7 +91,7 @@ export function GenreManagementTable({
                         </Button>
                       </form>
                     ) : (
-                      <span>{genre.name}</span>
+                      <span data-testid={`genre-management-row-${genre.id}`}>{genre.name}</span>
                     )}
                   </Table.Cell>
                   <Table.Cell className="text-center tabular-nums">{genre.movieCount}</Table.Cell>

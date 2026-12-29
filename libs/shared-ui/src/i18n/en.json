@@ -84,10 +84,26 @@
     "revoke": "Revoke",
     "empty": "No users have been added yet."
   },
+  "genre_management": {
+    "title": "Genre management",
+    "description": "Manage the genres in this movie collection. Genres assigned to movies cannot be deleted.",
+    "name": "Genre",
+    "movie_count": "Movies",
+    "actions": "Actions",
+    "add": "Add genre",
+    "rename": "Rename",
+    "save": "Save",
+    "empty": "No genres are available.",
+    "added_title": "Genre added",
+    "updated_title": "Genre updated",
+    "deleted_title": "Genre deleted",
+    "error_title": "Genre management failed"
+  },
   "administration": {
     "title": "Administration",
     "sidebar_label": "Administration sections",
-    "users": "Users"
+    "users": "Users",
+    "genres": "Genres"
   },
   "result_status_indicator": {
     "no_results": "No results found.",

@@ -84,10 +84,26 @@
     "revoke": "Sperren",
     "empty": "Es wurden noch keine Benutzer hinzugefügt."
   },
+  "genre_management": {
+    "title": "Genreverwaltung",
+    "description": "Verwalte die Genres dieser Filmsammlung. Genres, die Filmen zugewiesen sind, können nicht gelöscht werden.",
+    "name": "Genre",
+    "movie_count": "Filme",
+    "actions": "Aktionen",
+    "add": "Genre hinzufügen",
+    "rename": "Umbenennen",
+    "save": "Speichern",
+    "empty": "Keine Genres vorhanden.",
+    "added_title": "Genre hinzugefügt",
+    "updated_title": "Genre aktualisiert",
+    "deleted_title": "Genre gelöscht",
+    "error_title": "Genreverwaltung fehlgeschlagen"
+  },
   "administration": {
     "title": "Administration",
     "sidebar_label": "Administrationsbereiche",
-    "users": "Benutzer"
+    "users": "Benutzer",
+    "genres": "Genres"
   },
   "result_status_indicator": {
     "no_results": "Keine Ergebnisse gefunden.",

@@ -28,7 +28,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/movies-ui",
-        "command": "PORT=${UI_PORT:-3000} next dev"
+        "command": "PORT=${UI_PORT:-3000} next dev --webpack"
       },
       "parallelism": true,
       "continuous": true

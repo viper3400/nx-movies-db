@@ -84,6 +84,11 @@
     "revoke": "Revoke",
     "empty": "No users have been added yet."
   },
+  "administration": {
+    "title": "Administration",
+    "sidebar_label": "Administration sections",
+    "users": "Users"
+  },
   "result_status_indicator": {
     "no_results": "No results found.",
     "no_more_results": "No more results found."

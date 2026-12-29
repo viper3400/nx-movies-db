@@ -4,8 +4,8 @@ Nx Movies DB is a web app for keeping and browsing a personal movie and TV
 collection. Sign in with an enabled OAuth account to use the collection. The
 main navigation takes you to **Filmsuche** (collection search), **Gesehene
 Filme** (viewing history), **Film hinzufügen** (create a collection entry), and
-**Info** (deployment version). Administrators also see **Users** for managing
-who can access the app.
+**Info** (deployment version). Administrators also see **Administration**, where
+they can manage who can access the app.
 
 ## Find movies
 
@@ -68,9 +68,10 @@ only changes viewing history and does not delete the movie.
 
 ## Manage users (administrators)
 
-Administrators can open **Users** from the navigation menu. The user-management
-table shows each account's access level and collection counts: entries owned,
-favorites, watch-again marks, and seen-history records.
+Administrators can open **Administration** from the navigation menu. Its
+**Users** sidebar section contains the user-management table, which shows each
+account's access level and collection counts: entries owned, favorites,
+watch-again marks, and seen-history records.
 
 Use the form to allow an email address to sign in. New accounts receive normal
 **User** access. Administrators can promote an account to **Admin**, return it
@@ -78,8 +79,9 @@ to **User**, or **Revoke** access. Revoking access keeps the user's database
 record and history but prevents the account from using the app. An administrator
 cannot remove their own administrator access.
 
-The Users menu item is shown only to administrators. Opening `/users` directly
-does not grant access; non-admin users receive an access-denied message.
+The Administration menu item is shown only to administrators. Opening
+`/administration` directly does not grant access; non-admin users receive an
+access-denied message. The old `/users` route has been removed.
 
 ## First-time setup
 

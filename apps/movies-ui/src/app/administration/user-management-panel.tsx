@@ -89,7 +89,7 @@ export function UserManagementPanel({
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
+    <section className="flex w-full min-w-0 flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold">{t("user_management.title")}</h1>
         <p className="mt-1 text-sm text-muted">

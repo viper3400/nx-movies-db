@@ -57,7 +57,7 @@ describe("NavbarComponent", () => {
 
     expect(screen.getByRole("link", { name: "Film hinzufügen" })).toHaveAttribute("href", "/edit/new");
     expect(screen.queryByRole("link", { name: "TMDB Import" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
     expect(mockSharedNavbarComponent).toHaveBeenCalledWith(
       expect.objectContaining({
         menuLinks: expect.arrayContaining([
@@ -71,7 +71,7 @@ describe("NavbarComponent", () => {
     );
   });
 
-  it("shows the user-management menu item only to admins", async () => {
+  it("shows the administration menu item only to admins", async () => {
     mockIsCurrentUserAdmin.mockResolvedValue(true);
     mockUseSession.mockReturnValue({
       data: {
@@ -87,6 +87,9 @@ describe("NavbarComponent", () => {
 
     render(<NavbarComponent />);
 
-    expect(await screen.findByRole("link", { name: "Users" })).toHaveAttribute("href", "/users");
+    expect(await screen.findByRole("link", { name: "Administration" })).toHaveAttribute(
+      "href",
+      "/administration",
+    );
   });
 });

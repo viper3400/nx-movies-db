@@ -84,6 +84,11 @@
     "revoke": "Sperren",
     "empty": "Es wurden noch keine Benutzer hinzugefügt."
   },
+  "administration": {
+    "title": "Administration",
+    "sidebar_label": "Administrationsbereiche",
+    "users": "Benutzer"
+  },
   "result_status_indicator": {
     "no_results": "Keine Ergebnisse gefunden.",
     "no_more_results": "Keine weiteren Ergebnisse gefunden."

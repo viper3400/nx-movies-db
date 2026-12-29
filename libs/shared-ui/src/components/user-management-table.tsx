@@ -37,9 +37,12 @@ export function UserManagementTable({
 
   return (
     <div className="w-full overflow-x-auto" data-testid="user-management-table">
-      <Table>
+      <Table className="w-full">
         <Table.ScrollContainer>
-          <Table.Content aria-label={t("user_management.title")} className="min-w-[1050px]">
+          <Table.Content
+            aria-label={t("user_management.title")}
+            className="w-full min-w-[1050px]"
+          >
             <Table.Header>
               <Table.Column isRowHeader>{t("user_management.name")}</Table.Column>
               <Table.Column>{t("user_management.email")}</Table.Column>

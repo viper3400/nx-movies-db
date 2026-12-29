@@ -13,7 +13,7 @@ const menuLinks: NavbarMenuLink[] = [
   { href: "/seen", label: "Gesehene Filme" },
   { href: "/edit/new", label: "Film hinzufügen" },
   { href: "/info", label: "Info" },
-  { href: "/users", label: "Users" },
+  { href: "/administration", label: "Administration" },
 ];
 
 export default function NavbarComponent() {
@@ -43,7 +43,9 @@ export default function NavbarComponent() {
 
   return (
     <SharedNavbarComponent
-      menuLinks={isAdmin ? menuLinks : menuLinks.filter((link) => link.href !== "/users")}
+      menuLinks={
+        isAdmin ? menuLinks : menuLinks.filter((link) => link.href !== "/administration")
+      }
       userEmail={userEmail}
       userImage={session?.user?.image ?? undefined}
       userName={session?.user?.name ?? undefined}

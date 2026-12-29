@@ -3,17 +3,21 @@ import { Ensure, equals, isPresent, not } from "@serenity-js/assertions";
 import { By, Click, Navigate, PageElement, Text, isVisible } from "@serenity-js/web";
 import { Duration, Wait } from "@serenity-js/core";
 
-const UsersMenuItem = PageElement.located(
-  By.css("a[href='/users']"),
-).describedAs("user management menu item");
+const AdministrationMenuItem = PageElement.located(
+  By.css("a[href='/administration']"),
+).describedAs("administration menu item");
 
 const NavigationMenuToggle = PageElement.located(
   By.css("[data-testid='navbar-menu-toggle']"),
 ).describedAs("navigation menu button");
 
 const UserManagementHeading = PageElement.located(
-  By.css("main h1, section h1"),
-).describedAs("user management heading");
+  By.css("main h1"),
+).describedAs("administration heading");
+
+const UsersTab = PageElement.located(
+  By.css("[role='tab']"),
+).describedAs("user management tab");
 
 const AccessDeniedMessage = PageElement.located(
   By.css("main p"),
@@ -54,11 +58,14 @@ test.describe("User management access", () => {
     await actor.attemptsTo(
       Navigate.to("/"),
       Click.on(NavigationMenuToggle),
-      Wait.upTo(Duration.ofSeconds(10)).until(UsersMenuItem, isVisible()),
-      Ensure.that(Text.of(UsersMenuItem), equals("Users")),
-      Navigate.to("/users"),
+      Wait.upTo(Duration.ofSeconds(10)).until(AdministrationMenuItem, isVisible()),
+      Ensure.that(Text.of(AdministrationMenuItem), equals("Administration")),
+      Navigate.to("/administration"),
       Wait.upTo(Duration.ofSeconds(15)).until(UserManagementHeading, isVisible()),
-      Ensure.that(Text.of(UserManagementHeading), equals("Benutzerverwaltung")),
+      Ensure.that(Text.of(UserManagementHeading), equals("Administration")),
+      Wait.upTo(Duration.ofSeconds(10)).until(UsersTab, isVisible()),
+      Ensure.that(Text.of(UsersTab), equals("Benutzer")),
+      Click.on(UsersTab),
       Wait.upTo(Duration.ofSeconds(15)).until(AdminFixtureRow, isVisible()),
       Ensure.that(Text.of(AdminFixtureRow), equals("Daniel")),
     );
@@ -74,8 +81,8 @@ test.describe("User management access", () => {
     await actor.attemptsTo(
       Navigate.to("/"),
       Click.on(NavigationMenuToggle),
-      Wait.upTo(Duration.ofSeconds(10)).until(UsersMenuItem, not(isPresent())),
-      Navigate.to("/users"),
+      Wait.upTo(Duration.ofSeconds(10)).until(AdministrationMenuItem, not(isPresent())),
+      Navigate.to("/administration"),
       Wait.upTo(Duration.ofSeconds(10)).until(AccessDeniedMessage, isVisible()),
       Ensure.that(
         Text.of(AccessDeniedMessage),

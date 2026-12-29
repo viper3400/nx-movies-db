@@ -1,10 +1,10 @@
 import { SignInFirstComponent } from "../../components/sign-in-first";
 import { getAllowedSession } from "../services/actions/getAllowedSession";
 import { getManagedUsers } from "../services/actions/userManagement";
-import { UserManagementPanel } from "./user-management-panel";
+import { AdministrationLayout } from "./administration-layout";
 import { UserManagementAccessDenied } from "./access-denied";
 
-export default async function UsersPage() {
+export default async function AdministrationPage() {
   const session = await getAllowedSession();
   if (!session) {
     return (
@@ -23,5 +23,5 @@ export default async function UsersPage() {
     return <p className="px-4 py-8" role="alert">{result.error}</p>;
   }
 
-  return <UserManagementPanel users={result.data} currentUserId={session.ownerId} />;
+  return <AdministrationLayout users={result.data} currentUserId={session.ownerId} />;
 }

@@ -1,5 +1,8 @@
 # Configuration
 
+This reference is for administrators deploying or configuring Nx Movies DB. For
+everyday use, see [Using Nx Movies DB](using-the-app.md).
+
 Nx Movies DB reads its runtime settings from environment variables. For a local
 checkout, create a root `.env` file from the committed example:
 
@@ -66,7 +69,9 @@ The current UI auth route requires credentials for both GitHub and Google to be
 set, even if you plan to sign in with only one provider. Register the callback
 URL `<your public UI URL>/api/auth/callback/<provider>` with each provider you
 intend to use (for example,
-`https://movies.example.com/api/auth/callback/github`).
+`https://movies.example.com/api/auth/callback/github`). OAuth provider setup
+does not authorize users by itself: an administrator must also allow the user's
+email in the application.
 
 Sign-in is also restricted to email addresses present in the database's
 `videodb_users.email` records. Configuring an OAuth provider alone does not grant

@@ -1,4 +1,8 @@
-# Proposal: run an empty collection from published Docker images
+# Unvalidated proposal: run an empty collection from published Docker images
+
+> **Not a supported installation guide.** This walkthrough has not been
+> validated against a published release and fresh database. Use it only as a
+> proposal until those checks are complete.
 
 This quick start is intended for someone who wants to try Nx Movies DB locally
 without cloning the repository. It uses the published UI and service images,
@@ -163,7 +167,7 @@ docker compose down --volumes
 This deletes the database, including any movie entries and the authorized-user
 row. Do not use this command if you want to keep your collection.
 
-## Implementation notes for the docs
+## Validation required before publication as a supported guide
 
 - Verify a release tag is publicly pullable and that both image tags exist
   before publishing this as the supported path.

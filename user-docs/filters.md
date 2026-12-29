@@ -1,7 +1,10 @@
 # Search filters and preferences
 
-Open the filter panel next to the movie search to narrow the collection. Changes
-are applied to the next search and saved automatically for the signed-in user.
+Open the filter panel next to **Filmsuche** (collection search) to narrow the
+collection. Filter changes are saved automatically for the signed-in user.
+Applying a change updates the current search when there is an active search;
+after a random pick, changing filters clears the results instead. See below for
+the random-pick behavior.
 
 ## Filter panel
 
@@ -20,6 +23,19 @@ are applied to the next search and saved automatically for the signed-in user.
 The autocomplete control beside the search field turns search suggestions on or
 off.
 
+## How filters affect searches
+
+- Selected media types and genres narrow results. With no selections, those
+  categories do not limit results.
+- The TV-series and deleted-entry controls each offer include, exclude, and
+  only modes.
+- Random picks clear the search text but continue to use the active filters.
+  **Exclude deleted from random picks** can exclude deleted entries from random
+  results even when ordinary searches include them.
+- **Stack TV seasons** changes result presentation; it does not change which
+  entries match.
+- Submitting an empty search is a way to browse using filters alone.
+
 ## Where preferences are saved
 
 Filter panel settings and the autocomplete choice are saved in the application
@@ -31,5 +47,5 @@ The search text itself is not a saved user preference. It is kept in the current
 browser tab only.
 
 If you used an older version that saved filters in browser storage, those
-settings are copied into your user preferences the first time the updated app
-loads them. After that, the database preference is used.
+settings may be copied into your user preferences when the updated app loads
+them. After that, the account preference is used.

@@ -65,7 +65,7 @@ export const Default: Story = {
     const table = within(canvas.getByTestId("user-management-table"));
     const currentAdminRow = within(canvas.getByTestId("user-management-row-21").closest("tr")!);
 
-    await expect(table.getByRole("table", { name: "User access management" })).toBeInTheDocument();
+    await expect(table.getByRole("grid", { name: "User access management" })).toBeInTheDocument();
     await expect(currentAdminRow.getByText("Admin (you)")).toBeInTheDocument();
     await expect(currentAdminRow.getByRole("button", { name: "Make user" })).toBeDisabled();
     await expect(currentAdminRow.getByRole("button", { name: "Revoke" })).toBeDisabled();

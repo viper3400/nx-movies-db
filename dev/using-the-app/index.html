@@ -613,8 +613,8 @@
 collection. Sign in with an enabled OAuth account to use the collection. The
 main navigation takes you to <strong>Filmsuche</strong> (collection search), <strong>Gesehene
 Filme</strong> (viewing history), <strong>Film hinzufügen</strong> (create a collection entry), and
-<strong>Info</strong> (deployment version). Administrators also see <strong>Users</strong> for managing
-who can access the app.</p>
+<strong>Info</strong> (deployment version). Administrators also see <strong>Administration</strong>, where
+they can manage who can access the app.</p>
 <h2 id="find-movies">Find movies<a class="headerlink" href="#find-movies" title="Permanent link">&para;</a></h2>
 <p>On <strong>Filmsuche</strong>, enter a title or other search text and submit the search.
 When suggestions are enabled, you can select a suggestion to go directly to
@@ -660,16 +660,18 @@ collection.</p>
 filters. A deleted entry is still a collection record; removing a seen date
 only changes viewing history and does not delete the movie.</p>
 <h2 id="manage-users-administrators">Manage users (administrators)<a class="headerlink" href="#manage-users-administrators" title="Permanent link">&para;</a></h2>
-<p>Administrators can open <strong>Users</strong> from the navigation menu. The user-management
-table shows each account's access level and collection counts: entries owned,
-favorites, watch-again marks, and seen-history records.</p>
+<p>Administrators can open <strong>Administration</strong> from the navigation menu. Its
+<strong>Users</strong> sidebar section contains the user-management table, which shows each
+account's access level and collection counts: entries owned, favorites,
+watch-again marks, and seen-history records.</p>
 <p>Use the form to allow an email address to sign in. New accounts receive normal
 <strong>User</strong> access. Administrators can promote an account to <strong>Admin</strong>, return it
 to <strong>User</strong>, or <strong>Revoke</strong> access. Revoking access keeps the user's database
 record and history but prevents the account from using the app. An administrator
 cannot remove their own administrator access.</p>
-<p>The Users menu item is shown only to administrators. Opening <code>/users</code> directly
-does not grant access; non-admin users receive an access-denied message.</p>
+<p>The Administration menu item is shown only to administrators. Opening
+<code>/administration</code> directly does not grant access; non-admin users receive an
+access-denied message. The old <code>/users</code> route has been removed.</p>
 <h2 id="first-time-setup">First-time setup<a class="headerlink" href="#first-time-setup" title="Permanent link">&para;</a></h2>
 <p>For a local installation from the published Docker images, see the
 <a href="../docker-quickstart-proposal/">Docker quick-start proposal</a>. It explains

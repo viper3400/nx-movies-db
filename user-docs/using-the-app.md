@@ -5,7 +5,7 @@ collection. Sign in with an enabled OAuth account to use the collection. The
 main navigation takes you to **Filmsuche** (collection search), **Gesehene
 Filme** (viewing history), **Film hinzufügen** (create a collection entry), and
 **Info** (deployment version). Administrators also see **Administration**, where
-they can manage who can access the app.
+they can manage app access and the genres in their collection.
 
 ## Find movies
 
@@ -78,6 +78,16 @@ Use the form to allow an email address to sign in. New accounts receive normal
 to **User**, or **Revoke** access. Revoking access keeps the user's database
 record and history but prevents the account from using the app. An administrator
 cannot remove their own administrator access.
+
+## Manage genres (administrators)
+
+The **Genres** section of **Administration** lets administrators maintain the
+local genre catalog used by the collection. Add a genre by entering its name,
+or rename an existing genre. Renaming keeps its existing movie assignments.
+
+The table shows how many movies use each genre. A genre can be deleted only
+when its movie count is zero; genres assigned to one or more movies cannot be
+deleted. This keeps existing collection assignments intact.
 
 The Administration menu item is shown only to administrators. Opening
 `/administration` directly does not grant access; non-admin users receive an

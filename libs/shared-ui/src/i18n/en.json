@@ -53,6 +53,37 @@
   "delete_date_modal": {
     "dialog_title": "Delete Date"
   },
+  "user_management": {
+    "title": "User management",
+    "description": "Only users with Admin or User access can sign in. Revoked users keep their legacy record.",
+    "name": "Name",
+    "email": "Email",
+    "add_user": "Add user",
+    "allowed_user": "Allowed {{name}} to sign in.",
+    "updated_access": "Updated access for {{name}}.",
+    "user_added_title": "User added",
+    "user_updated_title": "Access updated",
+    "toast_error_title": "User management failed",
+    "admin_access_required": "Administrator access is required.",
+    "service_unavailable": "Could not contact the user service.",
+    "service_no_data": "The user service returned no data.",
+    "access_denied": "You do not have permission to manage users.",
+    "access": "Access",
+    "owner": "Owner",
+    "favourites": "Favourites",
+    "watch_again": "Watch-again",
+    "seen": "Seen",
+    "manage_access": "Manage access",
+    "admin": "Admin",
+    "user": "User",
+    "revoked": "Revoked",
+    "no_access": "No access",
+    "you": "(you)",
+    "make_admin": "Make admin",
+    "make_user": "Make user",
+    "revoke": "Revoke",
+    "empty": "No users have been added yet."
+  },
   "result_status_indicator": {
     "no_results": "No results found.",
     "no_more_results": "No more results found."

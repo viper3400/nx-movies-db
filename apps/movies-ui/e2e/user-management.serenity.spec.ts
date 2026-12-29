@@ -58,7 +58,7 @@ test.describe("User management access", () => {
       Ensure.that(Text.of(UsersMenuItem), equals("Users")),
       Navigate.to("/users"),
       Wait.upTo(Duration.ofSeconds(15)).until(UserManagementHeading, isVisible()),
-      Ensure.that(Text.of(UserManagementHeading), equals("User management")),
+      Ensure.that(Text.of(UserManagementHeading), equals("Benutzerverwaltung")),
       Wait.upTo(Duration.ofSeconds(15)).until(AdminFixtureRow, isVisible()),
       Ensure.that(Text.of(AdminFixtureRow), equals("Daniel")),
     );
@@ -79,7 +79,7 @@ test.describe("User management access", () => {
       Wait.upTo(Duration.ofSeconds(10)).until(AccessDeniedMessage, isVisible()),
       Ensure.that(
         Text.of(AccessDeniedMessage),
-        equals("You do not have permission to manage users."),
+        equals("Du hast keine Berechtigung, Benutzer zu verwalten."),
       ),
     );
   });

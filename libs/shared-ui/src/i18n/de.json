@@ -53,6 +53,37 @@
   "delete_date_modal": {
     "dialog_title": "Datum löschen"
   },
+  "user_management": {
+    "title": "Benutzerverwaltung",
+    "description": "Nur Benutzer mit Admin- oder Benutzerzugriff können sich anmelden. Gesperrte Benutzer behalten ihren bisherigen Datensatz.",
+    "name": "Name",
+    "email": "E-Mail",
+    "add_user": "Benutzer hinzufügen",
+    "allowed_user": "{{name}} darf sich jetzt anmelden.",
+    "updated_access": "Zugriff für {{name}} aktualisiert.",
+    "user_added_title": "Benutzer hinzugefügt",
+    "user_updated_title": "Zugriff aktualisiert",
+    "toast_error_title": "Benutzerverwaltung fehlgeschlagen",
+    "admin_access_required": "Administratorzugriff ist erforderlich.",
+    "service_unavailable": "Der Benutzerdienst ist nicht erreichbar.",
+    "service_no_data": "Der Benutzerdienst hat keine Daten zurückgegeben.",
+    "access_denied": "Du hast keine Berechtigung, Benutzer zu verwalten.",
+    "access": "Zugriff",
+    "owner": "Einträge",
+    "favourites": "Favoriten",
+    "watch_again": "Erneut ansehen",
+    "seen": "Gesehen",
+    "manage_access": "Zugriff verwalten",
+    "admin": "Admin",
+    "user": "Benutzer",
+    "revoked": "Gesperrt",
+    "no_access": "Kein Zugriff",
+    "you": "(du)",
+    "make_admin": "Zum Admin machen",
+    "make_user": "Zum Benutzer machen",
+    "revoke": "Sperren",
+    "empty": "Es wurden noch keine Benutzer hinzugefügt."
+  },
   "result_status_indicator": {
     "no_results": "Keine Ergebnisse gefunden.",
     "no_more_results": "Keine weiteren Ergebnisse gefunden."

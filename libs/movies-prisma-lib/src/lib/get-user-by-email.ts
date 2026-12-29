@@ -12,6 +12,7 @@ export async function getUserByEmail(email: string) {
       id: true,
       name: true,
       email: true,
+      permissions: true,
     },
   });
 }

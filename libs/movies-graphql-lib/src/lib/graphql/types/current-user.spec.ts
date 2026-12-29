@@ -19,11 +19,12 @@ describe("currentUser query", () => {
       id: 3,
       name: "Jane",
       email: "jane@example.com",
+      permissions: 20,
     });
 
     const result = await graphql({
       schema,
-      source: "{ currentUser { id name email } }",
+      source: "{ currentUser { id name email permissions } }",
       contextValue: { jwt: { payload: { email: "jane@example.com" } } },
     });
 
@@ -33,6 +34,7 @@ describe("currentUser query", () => {
           id: 3,
           name: "Jane",
           email: "jane@example.com",
+          permissions: 20,
         },
       },
     });
@@ -55,5 +57,24 @@ describe("currentUser query", () => {
       contextValue: { jwt: { payload: { email: "unknown@example.com" } } },
     });
     expect(unknownUser).toEqual({ data: { currentUser: null } });
+  });
+
+  it("denies users with legacy, deleted, or missing permission values", async () => {
+    for (const permissions of [null, 0, 2, 10]) {
+      getUserByEmailMock.mockResolvedValue({
+        id: 3,
+        name: "Jane",
+        email: "jane@example.com",
+        permissions,
+      });
+
+      const result = await graphql({
+        schema,
+        source: "{ currentUser { id } }",
+        contextValue: { jwt: { payload: { email: "jane@example.com" } } },
+      });
+
+      expect(result).toEqual({ data: { currentUser: null } });
+    }
   });
 });

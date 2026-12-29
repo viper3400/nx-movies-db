@@ -8,6 +8,7 @@ const CURRENT_USER_QUERY = `
       id
       name
       email
+      permissions
     }
   }
 `;
@@ -18,6 +19,7 @@ interface CurrentUserResponse {
       id: number;
       name: string;
       email: string | null;
+      permissions: number | null;
     } | null;
   };
 }
@@ -57,6 +59,7 @@ export async function getAllowedSession() {
       eMail: u.email,
       ownerId: u.id,
       avatarUrl: "",
+      permissions: 20,
     };
     return moviesDbSession;
   }
@@ -74,6 +77,7 @@ export async function getAllowedSession() {
     eMail: currentUser.email,
     ownerId: currentUser.id,
     avatarUrl: session.user.image ?? "",
+    permissions: currentUser.permissions ?? 0,
   };
   return moviesDbSession;
 }

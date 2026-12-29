@@ -11,6 +11,7 @@ const menuLinks: NavbarMenuLink[] = [
   { href: "/seen", label: "Gesehene Filme" },
   { href: "/edit/new", label: "Film hinzufügen" },
   { href: "/info", label: "Info" },
+  { href: "/users", label: "Users" },
 ];
 
 export default function NavbarComponent() {

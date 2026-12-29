@@ -19,7 +19,7 @@ builder.queryField("currentUser", (t) =>
       if (typeof email !== "string" || !email) return null;
 
       const user = await getUserByEmail(email);
-      if (!user) return null;
+      if (!user || (user.permissions !== 15 && user.permissions !== 20)) return null;
 
       return user;
     },

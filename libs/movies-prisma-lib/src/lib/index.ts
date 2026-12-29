@@ -10,6 +10,7 @@ export * from "./get-next-disk-id-suggestion";
 export * from "./get-seen-dates";
 export * from "./get-seen-list";
 export * from "./get-user-by-email";
+export * from "./user-management";
 export * from "./get-user-flags";
 export * from "./user-search-preferences";
 export * from "./get-videos";

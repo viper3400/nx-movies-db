@@ -1,4 +1,5 @@
 export * from "./current-user";
+export * from "./managed-user";
 export * from "./delete-mode";
 export * from "./request-meta";
 export * from "./seen-entry";

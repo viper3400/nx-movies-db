@@ -3,13 +3,17 @@
 import { AdministrationSidebar } from "@nx-movies-db/shared-ui";
 import { useTranslation } from "react-i18next";
 import type { ManagedUser } from "../services/actions/userManagement";
+import type { ManagedGenre } from "../services/actions/genreManagement";
 import { UserManagementPanel } from "./user-management-panel";
+import { GenreManagementPanel } from "./genre-management-panel";
 
 export function AdministrationLayout({
   users,
+  genres,
   currentUserId,
 }: {
   users: ManagedUser[];
+  genres: ManagedGenre[];
   currentUserId: number;
 }) {
   const { t } = useTranslation();
@@ -24,6 +28,11 @@ export function AdministrationLayout({
             id: "users",
             label: t("administration.users"),
             content: <UserManagementPanel users={users} currentUserId={currentUserId} />,
+          },
+          {
+            id: "genres",
+            label: t("administration.genres"),
+            content: <GenreManagementPanel genres={genres} />,
           },
         ]}
       />

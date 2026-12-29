@@ -1,6 +1,7 @@
 
 export * from "./current-user";
 export * from "./genres";
+export * from "./genre-management";
 export * from "./media-types";
 export * from "./owners";
 export * from "./seen-dates";

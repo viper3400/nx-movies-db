@@ -1,0 +1,128 @@
+"use client";
+
+import { Button } from "@heroui/react";
+import { GenreManagementTable } from "@nx-movies-db/shared-ui";
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { showAppToast } from "../../lib/app-toast";
+import {
+  addGenre,
+  removeUnusedGenre,
+  updateGenreName,
+  type ManagedGenre,
+} from "../services/actions/genreManagement";
+
+export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
+  const { t } = useTranslation();
+  const [managedGenres, setManagedGenres] = useState(genres);
+  const [name, setName] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function submitAdd(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    try {
+      const result = await addGenre(name);
+      if (!result.ok) throw new Error(result.error);
+      setManagedGenres((current) => [...current, result.data].sort((a, b) => a.name.localeCompare(b.name)));
+      setName("");
+      showAppToast({ title: t("genre_management.added_title"), description: result.data.name, severity: "success" });
+    } catch (error) {
+      showAppToast({
+        title: t("genre_management.error_title"),
+        description: error instanceof Error ? error.message : String(error),
+        severity: "danger",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function submitRename(id: number) {
+    setPending(true);
+    try {
+      const result = await updateGenreName(id, editingName);
+      if (!result.ok) throw new Error(result.error);
+      setManagedGenres((current) =>
+        current.map((genre) => (genre.id === id ? result.data : genre))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      setEditingId(null);
+      showAppToast({ title: t("genre_management.updated_title"), description: result.data.name, severity: "success" });
+    } catch (error) {
+      showAppToast({
+        title: t("genre_management.error_title"),
+        description: error instanceof Error ? error.message : String(error),
+        severity: "danger",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function deleteGenre(genre: ManagedGenre) {
+    setPending(true);
+    try {
+      const result = await removeUnusedGenre(genre.id);
+      if (!result.ok) throw new Error(result.error);
+      setManagedGenres((current) => current.filter((item) => item.id !== genre.id));
+      showAppToast({ title: t("genre_management.deleted_title"), description: genre.name, severity: "success" });
+    } catch (error) {
+      showAppToast({
+        title: t("genre_management.error_title"),
+        description: error instanceof Error ? error.message : String(error),
+        severity: "danger",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="flex w-full min-w-0 flex-col gap-6">
+      <header>
+        <h1 className="text-2xl font-semibold">{t("genre_management.title")}</h1>
+        <p className="mt-1 text-sm text-muted">{t("genre_management.description")}</p>
+      </header>
+      <form
+        className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-end"
+        onSubmit={submitAdd}
+      >
+        <label className="flex flex-1 flex-col gap-1 text-sm">
+          {t("genre_management.name")}
+          <input
+            className="min-h-10 rounded-lg border border-border bg-background px-3"
+            data-testid="genre-management-add-input"
+            maxLength={255}
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <Button
+          data-testid="genre-management-add-button"
+          isPending={pending}
+          type="submit"
+        >
+          {t("genre_management.add")}
+        </Button>
+      </form>
+      <GenreManagementTable
+        genres={managedGenres}
+        editingGenreId={editingId}
+        editingName={editingName}
+        isPending={pending}
+        onBeginRename={(genre) => {
+          setEditingId(genre.id);
+          setEditingName(genre.name);
+        }}
+        onRenameNameChange={setEditingName}
+        onRename={submitRename}
+        onCancelRename={() => setEditingId(null)}
+        onDelete={deleteGenre}
+      />
+    </section>
+  );
+}

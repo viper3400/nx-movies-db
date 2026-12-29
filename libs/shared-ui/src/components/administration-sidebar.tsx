@@ -40,6 +40,7 @@ export function AdministrationSidebar({
                         : "border-transparent text-muted hover:bg-default-100 hover:text-foreground"
                     }`}
                     aria-current={isSelected ? "page" : undefined}
+                    data-testid={`administration-sidebar-item-${item.id}`}
                     onClick={() => setSelectedId(item.id)}
                     type="button"
                   >

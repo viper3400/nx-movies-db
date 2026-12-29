@@ -1,22 +1,27 @@
 # Nx Movies DB
 
-Welcome to the Nx Movies DB user documentation.
+Welcome to the Nx Movies DB documentation. Start with the everyday collection
+tasks, or choose the setup section if you administer or develop an installation.
 
-Start with [Using Nx Movies DB](using-the-app.md) for an overview of searching,
-editing, and tracking your collection. See
-[Search filters and preferences](filters.md) for filter details, or
-[Configuration](configuration.md) to configure a local installation or a
-deployment. For development setup and project internals, see the
-[repository README](https://github.com/viper3400/nx-movies-db/blob/main/README.md).
+## Using the app
 
-For a proposed local setup using published Docker images, see the
-[Docker quick-start proposal](docker-quickstart-proposal.md).
+- [Using Nx Movies DB](using-the-app.md): find, add, edit, and track entries.
+- [Search filters and preferences](filters.md): understand search options and
+  saved preferences.
 
-Developers can use the [repository setup guide](development.md) for local
-development, test-mode authentication, e2e tests, and running the docs site.
+## Administrators
 
-## Documentation versions
+- [Configuration](configuration.md): configure authentication, services, and
+  optional integrations.
+- [Docker quick-start proposal](docker-quickstart-proposal.md): an
+  **unvalidated proposal**, not a supported installation guide.
 
-Use the version selector in the navigation bar to choose the documentation that
-matches your Nx Movies DB release. The `latest` version tracks the newest
-published release; `dev` tracks the current documentation on the main branch.
+## Developers
+
+- [Developer setup](development.md): run the repository, tests, and docs site.
+- [Repository README](https://github.com/viper3400/nx-movies-db/blob/main/README.md)
+  for project overview and additional technical references.
+
+Use the version selector in the navigation bar to choose documentation matching
+your Nx Movies DB release. `latest` tracks the newest published release;
+`dev` tracks documentation on the main branch.

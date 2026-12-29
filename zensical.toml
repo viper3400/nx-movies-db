@@ -7,11 +7,15 @@ repo_name = "viper3400/nx-movies-db"
 docs_dir = "user-docs"
 nav = [
   { "Home" = "index.md" },
-  { "Using the app" = "using-the-app.md" },
-  { "Search filters" = "filters.md" },
-  { "Configuration" = "configuration.md" },
-  { "Docker quick start (proposal)" = "docker-quickstart-proposal.md" },
-  { "Developer setup" = "development.md" },
+  { "Using the app" = [
+    { "Overview" = "using-the-app.md" },
+    { "Search filters" = "filters.md" },
+  ] },
+  { "Administrators" = [
+    { "Configuration" = "configuration.md" },
+    { "Docker quick-start proposal (unvalidated)" = "docker-quickstart-proposal.md" },
+  ] },
+  { "Developers" = "development.md" },
 ]
 
 [project.theme]

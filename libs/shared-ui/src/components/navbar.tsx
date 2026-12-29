@@ -80,7 +80,7 @@ export const NavbarComponent = ({
             {menuLinks.map((menuLink) => (
               <Fragment key={menuLink.href}>
                 <div className="h-px w-full bg-default-200" />
-                <div className="w-full md:w-auto">
+                <div className="w-full md:w-64">
                   <a
                     href={menuLink.href}
                     className={navActionClassName("primary")}
@@ -94,7 +94,7 @@ export const NavbarComponent = ({
             {handleSignOut && (
               <>
                 <div className="h-px w-full bg-default-200" />
-                <div className="w-full md:w-auto">
+                <div className="w-full md:w-64">
                   <button
                     type="button"
                     className={navActionClassName("danger")}
@@ -111,7 +111,7 @@ export const NavbarComponent = ({
             {isGoogleUser && (
               <>
                 <div className="h-px w-full bg-default-200" />
-                <div className="w-full md:w-auto">
+                <div className="w-full md:w-64">
                   <button
                     type="button"
                     className={navActionClassName("warning")}
@@ -128,7 +128,7 @@ export const NavbarComponent = ({
             {isGithubUser && (
               <>
                 <div className="h-px w-full bg-default-200" />
-                <div className="w-full md:w-auto">
+                <div className="w-full md:w-64">
                   <button
                     type="button"
                     className={`${navActionClassName("secondary")} gap-2`}

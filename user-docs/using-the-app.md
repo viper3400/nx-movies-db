@@ -1,15 +1,22 @@
 # Using Nx Movies DB
 
 Nx Movies DB is a web app for keeping and browsing a personal movie and TV
-collection. Sign in with an enabled OAuth account to use the collection. The
-main navigation takes you to **Filmsuche** (collection search), **Gesehene
-Filme** (viewing history), **Film hinzufügen** (create a collection entry), and
+collection. Sign in with an account that an administrator has enabled. The
+navigation labels shown below are in German: **Filmsuche** (collection search),
+**Gesehene Filme** (viewing history), **Film hinzufügen** (add an entry), and
 **Info** (deployment version). Administrators also see **Administration**, where
-they can manage who can access the app.
+they can manage access and the collection's genres.
+
+If you cannot sign in, ask an administrator to enable the email address attached
+to your OAuth account. Having a Google or GitHub account alone does not grant
+access.
+
+![Signed-out screen with the Sign In button](assets/sign-in.png)
 
 ## Find movies
 
-On **Filmsuche**, enter a title or other search text and submit the search.
+On **Filmsuche** (collection search), enter a title or other search text and
+submit the search.
 When suggestions are enabled, you can select a suggestion to go directly to
 matching results. Scroll down to load more results. Use the random-pick control
 when you want a movie suggestion instead of searching for a specific title.
@@ -17,8 +24,9 @@ when you want a movie suggestion instead of searching for a specific title.
 Open the filter panel to narrow results by media type, genre, TV series, deleted
 status, favorites, or watch-again status. You can also choose whether deleted
 entries are excluded from random picks and whether TV seasons are grouped
-together. These filter settings and the autocomplete choice are saved for your
-signed-in account; search text is kept only in the current browser tab. See
+together. Filter settings and the autocomplete choice are saved to your
+account and follow you across browsers. Search text is not saved as an account
+preference and remains in the current browser tab. See
 [Search filters and preferences](filters.md) for details.
 
 If the administrator has connected a Plex Media Server, turn on **Include
@@ -33,8 +41,8 @@ results as a CSV file.
 
 ## Read and update an entry
 
-Select a movie card's details action to open its details. Choose the edit action
-to update the collection entry. Entries can include a title, subtitle, year,
+Open a movie card's details to see its full entry, then choose the edit action
+to update it. Entries can include a title, subtitle, year,
 media type, genres, disk or file information, and additional metadata.
 
 On a new entry or while editing, the TMDB lookup can search for a movie or TV
@@ -44,7 +52,7 @@ configure a read access token; without it, you can enter details manually.
 
 ## Add an entry
 
-Choose **Film hinzufügen** and fill in at least the title and the applicable
+Choose **Film hinzufügen** (add an entry) and fill in at least the title and the applicable
 collection details. You can use TMDB lookup if it is configured, or complete the
 form manually. Save the entry, then return to the search page to find it in your
 collection.
@@ -63,8 +71,9 @@ collection.
 ## Deleted entries
 
 Deleted entries can be included, excluded, or shown separately using the search
-filters. A deleted entry is still a collection record; removing a seen date
-only changes viewing history and does not delete the movie.
+filters. “Deleted” means the entry is marked deleted, not that its record has
+been erased. Removing a seen date only changes viewing history and does not
+delete the collection entry.
 
 ## Manage users (administrators)
 
@@ -79,12 +88,23 @@ to **User**, or **Revoke** access. Revoking access keeps the user's database
 record and history but prevents the account from using the app. An administrator
 cannot remove their own administrator access.
 
+## Manage genres (administrators)
+
+The **Genres** section of **Administration** lets administrators maintain the
+local genre catalog used by the collection. Add a genre by entering its name,
+or rename an existing genre. Renaming keeps its existing movie assignments.
+
+The table shows how many movies use each genre. A genre can be deleted only
+when its movie count is zero; genres assigned to one or more movies cannot be
+deleted. This keeps existing collection assignments intact.
+
 The Administration menu item is shown only to administrators. Opening
 `/administration` directly does not grant access; non-admin users receive an
 access-denied message. The old `/users` route has been removed.
 
 ## First-time setup
 
-For a local installation from the published Docker images, see the
-[Docker quick-start proposal](docker-quickstart-proposal.md). It explains
-OAuth access and how to add the first collection entry.
+Administrators configuring an installation can start with
+[Configuration](configuration.md). The linked
+[Docker quick-start proposal](docker-quickstart-proposal.md) has not yet been
+validated as a supported installation path.

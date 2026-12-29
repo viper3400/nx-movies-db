@@ -117,7 +117,7 @@ These settings are mainly for development or automated tests:
 | Variable | Purpose | Example |
 | --- | --- | --- |
 | `TEST_MODE`, `NEXT_PUBLIC_TEST_MODE` | Enable stub sessions for test runs. Do not enable them for a public deployment. | `false` |
-| `NEXT_PUBLIC_TEST_USERS` | Test-only fake user entries, used with test mode. | `"tester@example.com,Tester,2"` |
+| `NEXT_PUBLIC_TEST_USERS` | Test-only fake user entries (`email,name,id,permissions`), used with test mode. | `"tester@example.com,Tester,2,20;d@example.com,Daniel,3,15"` |
 | `E2E_BASE_URL` | Base URL used by the UI end-to-end tests. | `http://127.0.0.1:3000/movies` |
 | `NEXT_OUTPUT` | Selects the Next.js build output (`standalone`, `server`, or `export`). | `standalone` |
 | `APP_VERSION` | Optional override for the version returned by the API. | `dev` |

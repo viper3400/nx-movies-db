@@ -7,6 +7,10 @@ export interface ManagedUserRow {
   name: string;
   email: string | null;
   permissions: number | null;
+  ownerCount: number;
+  favouriteCount: number;
+  watchAgainCount: number;
+  seenCount: number;
 }
 
 export interface UserManagementTableProps {
@@ -33,11 +37,15 @@ export function UserManagementTable({
     <div className="w-full overflow-x-auto" data-testid="user-management-table">
       <Table>
         <Table.ScrollContainer>
-          <Table.Content aria-label="User access management" className="min-w-[680px]">
+          <Table.Content aria-label="User access management" className="min-w-[1050px]">
             <Table.Header>
               <Table.Column isRowHeader>Name</Table.Column>
               <Table.Column>Email</Table.Column>
               <Table.Column>Access</Table.Column>
+              <Table.Column className="text-center" minWidth={74}>Owner</Table.Column>
+              <Table.Column className="text-center" minWidth={88}>Favourites</Table.Column>
+              <Table.Column className="text-center" minWidth={94}>Watch-again</Table.Column>
+              <Table.Column className="text-center" minWidth={66}>Seen</Table.Column>
               <Table.Column>Manage access</Table.Column>
             </Table.Header>
             <Table.Body>
@@ -53,6 +61,14 @@ export function UserManagementTable({
                       {permissionLabel(user.permissions)}
                       {isCurrentUser ? " (you)" : ""}
                     </Table.Cell>
+                    <Table.Cell className="text-center tabular-nums">{user.ownerCount}</Table.Cell>
+                    <Table.Cell className="text-center tabular-nums">
+                      {user.favouriteCount}
+                    </Table.Cell>
+                    <Table.Cell className="text-center tabular-nums">
+                      {user.watchAgainCount}
+                    </Table.Cell>
+                    <Table.Cell className="text-center tabular-nums">{user.seenCount}</Table.Cell>
                     <Table.Cell>
                       <div className="flex flex-wrap gap-2">
                         <Button

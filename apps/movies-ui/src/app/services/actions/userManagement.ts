@@ -8,6 +8,10 @@ export interface ManagedUser {
   name: string;
   email: string | null;
   permissions: number | null;
+  ownerCount: number;
+  favouriteCount: number;
+  watchAgainCount: number;
+  seenCount: number;
 }
 
 type GraphqlResponse<T> = {
@@ -24,6 +28,10 @@ const USERS_QUERY = `
       name
       email
       permissions
+      ownerCount
+      favouriteCount
+      watchAgainCount
+      seenCount
     }
   }
 `;
@@ -35,6 +43,10 @@ const ADD_USER_MUTATION = `
       name
       email
       permissions
+      ownerCount
+      favouriteCount
+      watchAgainCount
+      seenCount
     }
   }
 `;
@@ -46,6 +58,10 @@ const SET_PERMISSION_MUTATION = `
       name
       email
       permissions
+      ownerCount
+      favouriteCount
+      watchAgainCount
+      seenCount
     }
   }
 `;

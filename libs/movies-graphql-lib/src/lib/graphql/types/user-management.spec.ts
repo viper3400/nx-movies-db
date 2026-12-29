@@ -34,17 +34,39 @@ describe("user management authorization", () => {
       permissions: 15,
     });
     getUsersForManagementMock.mockResolvedValue([
-      { id: 8, name: "User", email: "user@example.com", permissions: 20 },
+      {
+        id: 8,
+        name: "User",
+        email: "user@example.com",
+        permissions: 20,
+        ownerCount: 11,
+        favouriteCount: 4,
+        watchAgainCount: 2,
+        seenCount: 31,
+      },
     ]);
 
     const result = await graphql({
       schema,
-      source: "{ usersForManagement { id name permissions } }",
+      source:
+        "{ usersForManagement { id name permissions ownerCount favouriteCount watchAgainCount seenCount } }",
       contextValue: { jwt: { payload: { email: "admin@example.com" } } },
     });
 
     expect(result).toEqual({
-      data: { usersForManagement: [{ id: 8, name: "User", permissions: 20 }] },
+      data: {
+        usersForManagement: [
+          {
+            id: 8,
+            name: "User",
+            permissions: 20,
+            ownerCount: 11,
+            favouriteCount: 4,
+            watchAgainCount: 2,
+            seenCount: 31,
+          },
+        ],
+      },
     });
   });
 

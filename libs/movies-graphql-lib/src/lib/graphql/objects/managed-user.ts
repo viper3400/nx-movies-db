@@ -6,5 +6,9 @@ export const ManagedUser = builder.simpleObject("ManagedUser", {
     name: t.string(),
     email: t.string({ nullable: true }),
     permissions: t.int({ nullable: true }),
+    ownerCount: t.int(),
+    favouriteCount: t.int(),
+    watchAgainCount: t.int(),
+    seenCount: t.int(),
   }),
 });

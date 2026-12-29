@@ -15,12 +15,60 @@ const managedUserSelect = {
   permissions: true,
 } as const;
 
+type ManagedUserBase = {
+  id: number;
+  name: string;
+  email: string | null;
+  permissions: number | null;
+};
+
+async function attachUserCounts(users: ManagedUserBase[]) {
+  const [owners, favourites, watchAgains, seenEntries] = await Promise.all([
+    prisma.videodb_videodata.groupBy({
+      by: ["owner_id"],
+      _count: { _all: true },
+    }),
+    prisma.homewebbridge_usermoviesettings.groupBy({
+      by: ["asp_username"],
+      where: { is_favorite: true },
+      _count: { _all: true },
+    }),
+    prisma.homewebbridge_usermoviesettings.groupBy({
+      by: ["asp_username"],
+      where: { watchagain: true },
+      _count: { _all: true },
+    }),
+    prisma.homewebbridge_userseen.groupBy({
+      by: ["asp_username"],
+      _count: { _all: true },
+    }),
+  ]);
+
+  const ownersById = new Map(owners.map((entry) => [entry.owner_id, entry._count._all]));
+  const favouritesByName = new Map(
+    favourites.map((entry) => [entry.asp_username, entry._count._all]),
+  );
+  const watchAgainsByName = new Map(
+    watchAgains.map((entry) => [entry.asp_username, entry._count._all]),
+  );
+  const seenByName = new Map(seenEntries.map((entry) => [entry.asp_username, entry._count._all]));
+
+  return users.map((user) => ({
+    ...user,
+    ownerCount: ownersById.get(user.id) ?? 0,
+    favouriteCount: favouritesByName.get(user.name) ?? 0,
+    watchAgainCount: watchAgainsByName.get(user.name) ?? 0,
+    seenCount: seenByName.get(user.name) ?? 0,
+  }));
+}
+
 export async function getUsersForManagement() {
-  return prisma.videodb_users.findMany({
+  const users = await prisma.videodb_users.findMany({
     where: { email: { not: null, notIn: [""] } },
     select: managedUserSelect,
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
+  return attachUserCounts(users);
 }
 
 export async function addAllowedUser(name: string, email: string) {
@@ -36,28 +84,32 @@ export async function addAllowedUser(name: string, email: string) {
     select: { id: true },
   });
 
+  let savedUser: ManagedUserBase;
   if (existingUser) {
-    return prisma.videodb_users.update({
+    savedUser = await prisma.videodb_users.update({
       where: { id: existingUser.id },
       data: { name: normalizedName, email: normalizedEmail, permissions: USER_PERMISSION.USER },
       select: managedUserSelect,
     });
+  } else {
+    savedUser = await prisma.videodb_users.create({
+      data: {
+        name: normalizedName,
+        email: normalizedEmail,
+        permissions: USER_PERMISSION.USER,
+      },
+      select: managedUserSelect,
+    });
   }
 
-  return prisma.videodb_users.create({
-    data: {
-      name: normalizedName,
-      email: normalizedEmail,
-      permissions: USER_PERMISSION.USER,
-    },
-    select: managedUserSelect,
-  });
+  return (await attachUserCounts([savedUser]))[0]!;
 }
 
 export async function setUserPermission(id: number, permissions: ManagedUserPermission) {
-  return prisma.videodb_users.update({
+  const savedUser = await prisma.videodb_users.update({
     where: { id },
     data: { permissions },
     select: managedUserSelect,
   });
+  return (await attachUserCounts([savedUser]))[0]!;
 }

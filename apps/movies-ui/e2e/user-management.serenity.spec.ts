@@ -13,11 +13,11 @@ const NavigationMenuToggle = PageElement.located(
 
 const UserManagementHeading = PageElement.located(
   By.css("main h1"),
-).describedAs("administration heading");
+).describedAs("user management heading");
 
-const UsersTab = PageElement.located(
-  By.css("[role='tab']"),
-).describedAs("user management tab");
+const UsersSidebarItem = PageElement.located(
+  By.css("main aside nav button[aria-current='page']"),
+).describedAs("selected users sidebar item");
 
 const AccessDeniedMessage = PageElement.located(
   By.css("main p"),
@@ -62,10 +62,9 @@ test.describe("User management access", () => {
       Ensure.that(Text.of(AdministrationMenuItem), equals("Administration")),
       Navigate.to("/administration"),
       Wait.upTo(Duration.ofSeconds(15)).until(UserManagementHeading, isVisible()),
-      Ensure.that(Text.of(UserManagementHeading), equals("Administration")),
-      Wait.upTo(Duration.ofSeconds(10)).until(UsersTab, isVisible()),
-      Ensure.that(Text.of(UsersTab), equals("Benutzer")),
-      Click.on(UsersTab),
+      Ensure.that(Text.of(UserManagementHeading), equals("Benutzerverwaltung")),
+      Wait.upTo(Duration.ofSeconds(10)).until(UsersSidebarItem, isVisible()),
+      Ensure.that(Text.of(UsersSidebarItem), equals("Benutzer")),
       Wait.upTo(Duration.ofSeconds(15)).until(AdminFixtureRow, isVisible()),
       Ensure.that(Text.of(AdminFixtureRow), equals("Daniel")),
     );

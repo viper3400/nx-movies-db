@@ -31,8 +31,8 @@ export const Default: Story = {
     await i18n.changeLanguage("de");
     const canvas = within(canvasElement);
     const table = within(canvas.getByTestId("genre-management-table"));
-    const dramaRow = within(canvas.getByTestId("genre-management-row-1").closest("tr")!);
-    const westernRow = within(canvas.getByTestId("genre-management-row-2").closest("tr")!);
+    const dramaRow = within(canvas.getByTestId("genre-management-row-1"));
+    const westernRow = within(canvas.getByTestId("genre-management-row-2"));
 
     await expect(table.getByRole("grid", { name: "Genreverwaltung" })).toBeInTheDocument();
     await expect(dramaRow.getByText("6")).toBeInTheDocument();
@@ -51,7 +51,7 @@ export const Renaming: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const row = within(canvas.getByTestId("genre-management-row-2").closest("tr")!);
+    const row = within(canvas.getByTestId("genre-management-row-2"));
     await expect(row.getByRole("textbox", { name: "Genre" })).toHaveValue("Western");
     await expect(row.getByRole("button", { name: "Save" })).toBeEnabled();
     await expect(row.getByRole("button", { name: "Discard" })).toBeEnabled();

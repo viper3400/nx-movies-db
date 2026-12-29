@@ -51,7 +51,11 @@ export function GenreManagementTable({
             </Table.Header>
             <Table.Body>
               {genres.map((genre) => (
-                <Table.Row key={genre.id} id={genre.id}>
+                <Table.Row
+                  key={genre.id}
+                  id={genre.id}
+                  data-testid={`genre-management-row-${genre.id}`}
+                >
                   <Table.Cell>
                     {editingGenreId === genre.id ? (
                       <form
@@ -90,7 +94,7 @@ export function GenreManagementTable({
                         </Button>
                       </form>
                     ) : (
-                      <span data-testid={`genre-management-row-${genre.id}`}>{genre.name}</span>
+                      <span>{genre.name}</span>
                     )}
                   </Table.Cell>
                   <Table.Cell className="text-center tabular-nums">{genre.movieCount}</Table.Cell>

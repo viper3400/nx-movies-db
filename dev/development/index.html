@@ -644,16 +644,20 @@ database must authorize the account's email in <code>videodb_users.email</code>.
 <p>Open <a href="http://localhost:3000/movies">http://localhost:3000/movies</a> with the default <code>.env</code> base path. To stop
 the app, stop the <code>dev:all</code> process with <code>Ctrl+C</code>.</p>
 <h2 id="run-in-test-mode">Run in test mode<a class="headerlink" href="#run-in-test-mode" title="Permanent link">&para;</a></h2>
-<p>Test mode supplies a stub user and does not require a real OAuth sign-in. The
-workspace's e2e launcher configures the test-mode variables and local service
-defaults for you:</p>
+<p>Test mode supplies synthetic users and does not require a real OAuth sign-in.
+The workspace's e2e launcher configures a normal user (<code>tester@example.com</code>,
+owner ID <code>2</code>) and an admin (<code>d@example.com</code>, owner ID <code>3</code>), along with the
+test-mode variables and local service defaults:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>npm<span class="w"> </span>run<span class="w"> </span>db:start
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>npm<span class="w"> </span>run<span class="w"> </span>dev:e2e
 </span></code></pre></div>
-<p>Open <a href="http://localhost:3000">http://localhost:3000</a>. The default stub account is
-<code>tester@example.com</code> (display name <code>Tester</code>, owner ID <code>2</code>). Keep this mode
-limited to local development and automated tests; do not enable it in a public
-deployment.</p>
+<p>Open <a href="http://localhost:3000">http://localhost:3000</a>. The default stub account is <code>tester@example.com</code>
+(display name <code>Tester</code>, owner ID <code>2</code>). Serenity/JS user-management scenarios
+select the configured identity with the <code>movies-e2e-user</code> cookie. Their
+Playwright setup supplies a synthetic response from the NextAuth session
+endpoint; the app's server-side user-management authorization still runs
+normally. Keep test mode limited to local development and automated tests; do
+not enable it in a public deployment.</p>
 <h2 id="run-browser-end-to-end-tests">Run browser end-to-end tests<a class="headerlink" href="#run-browser-end-to-end-tests" title="Permanent link">&para;</a></h2>
 <p>Start the fixture-backed database and the test-mode service/UI as above. In
 another terminal, run:</p>

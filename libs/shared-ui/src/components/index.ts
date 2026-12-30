@@ -21,4 +21,5 @@ export * from "./tmdb-search-results-list";
 export * from "./series-stack";
 export * from "./user-management-table";
 export * from "./genre-management-table";
+export * from "./genre-mapping-list-item";
 export * from "./administration-sidebar";

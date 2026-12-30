@@ -2,6 +2,7 @@
 
 import { Button, Chip, Dropdown, Header, Separator, Table } from "@heroui/react";
 import { PencilIcon } from "../icons";
+import { GenreMappingListItem } from "./genre-mapping-list-item";
 import { useTranslation } from "react-i18next";
 
 export interface GenreManagementRow {
@@ -122,14 +123,7 @@ function TmdbMappingCell({ genre, mappings, tmdb, isPending, mappingCounts }: {
                             isDisabled={mappedToThisGenre}
                             onAction={() => tmdb.onAssign(genre.id, item)}
                           >
-                            {count > 0 ? (
-                              <>
-                                <span>{item.name}</span>
-                                <Chip className="text-center" size="md" variant="soft" color="accent">{count}</Chip>
-                              </>
-                            ) : (
-                              <span>{item.name}</span>
-                            )}
+                            <GenreMappingListItem label={item.name} mappingCount={count} />
                           </Dropdown.Item>
                         );
                       }) : (

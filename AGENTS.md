@@ -109,6 +109,10 @@ Notes:
 - GraphQL schema work lives in `libs/movies-graphql-lib/src/lib/graphql`.
 - Prisma access functions live in `libs/movies-prisma-lib/src/lib`.
 - The Prisma schema is `libs/movies-prisma-lib/prisma/prisma.schema`.
+- New app-owned database tables must use the `movies_` prefix (for example,
+  `movies_user_search_preferences`). Preserve existing legacy table names
+  beginning with `videodb_` and `homewebbridge_`; do not rename them just to
+  apply this convention.
 - The development database is bootstrapped by `npm run db:start`: Prisma
   migrations run first, then `seed/videodb-data.sql` is loaded as fixtures.
 - Database migrations have a dedicated CI job, gated by the `db` path filter.

@@ -10,6 +10,7 @@ import {
 } from "@nx-movies-db/shared-ui";
 import {
   getNextDiskIdSuggestion,
+  getTmdbGenreMappings,
   getTmdbGenreMatches,
   mapTmdbMovieToVideoData,
   searchTmdbMovies,
@@ -17,6 +18,7 @@ import {
   type TmdbMediaKind,
   type TmdbMetadataMergeCandidate,
   type TmdbMovieDetails,
+  type TmdbGenreMapping,
   type TmdbSearchMovieResult,
 } from "../app/services/actions";
 import { useAvailableMediaAndGenres } from "../hooks/useAvailableMediaAndGenres";
@@ -365,6 +367,7 @@ function UpsertVideoFormContent({
   const [tmdbSelectedBackdropUrl, setTmdbSelectedBackdropUrl] = useState<string | null>(null);
   const [tmdbMergeCandidates, setTmdbMergeCandidates] = useState<TmdbMetadataMergeCandidate[]>([]);
   const [tmdbManualGenreOverrides, setTmdbManualGenreOverrides] = useState<Record<string, number>>({});
+  const [tmdbGenreMappings, setTmdbGenreMappings] = useState<TmdbGenreMapping[]>([]);
   const [tmdbGenrePickerTmdbGenre, setTmdbGenrePickerTmdbGenre] = useState<string | null>(null);
   const [tmdbSearching, setTmdbSearching] = useState(false);
   const [tmdbLoadingDetails, setTmdbLoadingDetails] = useState(false);
@@ -374,9 +377,16 @@ function UpsertVideoFormContent({
   const diskIdShelfPrefix = getDiskIdShelfPrefix(values.diskid);
   const tmdbSelectedGenreMatches = useMemo(
     () => tmdbSelectedMovie
-      ? getTmdbGenreMatches(tmdbSelectedMovie.genres, availableGenres, tmdbManualGenreOverrides)
+      ? getTmdbGenreMatches(
+        tmdbSelectedMovie.genres,
+        availableGenres,
+        tmdbManualGenreOverrides,
+        tmdbGenreMappings,
+        tmdbSelectedMovie.tmdbGenreIds,
+        tmdbSelectedMovie.mediaKind,
+      )
       : [],
-    [availableGenres, tmdbManualGenreOverrides, tmdbSelectedMovie]
+    [availableGenres, tmdbGenreMappings, tmdbManualGenreOverrides, tmdbSelectedMovie]
   );
   const tmdbStoredReference = useMemo(
     () => parseTmdbStoredReference(values.imdbID),
@@ -386,6 +396,20 @@ function UpsertVideoFormContent({
   useEffect(() => {
     setTmdbPanelOpen(!values.id);
   }, [values.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getTmdbGenreMappings()
+      .then((mappings) => {
+        if (!cancelled) setTmdbGenreMappings(mappings);
+      })
+      .catch(() => {
+        // An unavailable mapping list leaves genres eligible for the one-time manual picker.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -434,7 +458,8 @@ function UpsertVideoFormContent({
       tmdbSelectedMovie,
       availableGenres,
       tmdbManualGenreOverrides,
-      tmdbSelectedBackdropUrl
+      tmdbSelectedBackdropUrl,
+      tmdbGenreMappings,
     );
     const nextCandidates = getTmdbMetadataMergeCandidates(getTmdbMergeBaseValues(values), tmdbDraft);
     setTmdbMergeCandidates((previousCandidates) =>
@@ -445,7 +470,7 @@ function UpsertVideoFormContent({
           : candidate;
       })
     );
-  }, [availableGenres, tmdbManualGenreOverrides, tmdbSelectedMovie, tmdbSelectedBackdropUrl, values]);
+  }, [availableGenres, tmdbGenreMappings, tmdbManualGenreOverrides, tmdbSelectedMovie, tmdbSelectedBackdropUrl, values]);
 
   const handleTmdbSearch = async () => {
     const trimmedQuery = tmdbQuery.trim();

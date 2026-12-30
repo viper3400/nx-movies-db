@@ -254,6 +254,7 @@ jest.mock("@nx-movies-db/shared-ui", () => {
 
 jest.mock("../app/services/actions", () => ({
   ...jest.requireActual("../app/services/actions/tmdbMetadataMapper"),
+  getTmdbGenreMappings: jest.fn(() => Promise.resolve([])),
   getNextDiskIdSuggestion: jest.fn(() => Promise.resolve({ nextDiskIdSuggestion: null })),
   searchTmdbMovies: jest.fn(),
   upsertVideoData: jest.fn(),

@@ -37,6 +37,7 @@ export type TmdbMovieDetails = {
   backdropCandidates: TmdbBackdropCandidate[];
   imdbId: string | null;
   genres: string[];
+  tmdbGenreIds?: number[];
   productionCountries: string[];
   directors: string[];
   cast: Array<{
@@ -56,8 +57,14 @@ export type TmdbGenreMatch = {
   tmdbGenre: string;
   localGenre?: string;
   localGenreId?: number;
-  mappedByAlias: boolean;
+  mappedByConfiguration: boolean;
   mappedByManualOverride: boolean;
+};
+
+export type TmdbGenreMapping = {
+  scope: TmdbMediaKind;
+  providerKey: string;
+  genreId: number;
 };
 
 export type TmdbMetadataMergeField =
@@ -105,10 +112,6 @@ const mergeFieldLabels: Record<TmdbMetadataMergeField, string> = {
   genreIds: "Genres",
 };
 
-const genreAliases: Record<string, string> = {
-  "science fiction": "sci-fi",
-};
-
 function normalizeGenreName(value: string): string {
   return value.trim().toLocaleLowerCase();
 }
@@ -127,36 +130,43 @@ function formatTmdbActorLine(actor: TmdbMovieDetails["cast"][number]): string {
 export function getTmdbGenreMatches(
   tmdbGenres: string[],
   localGenres: SelectOption[],
-  manualGenreOverrides: Record<string, number> = {}
+  manualGenreOverrides: Record<string, number> = {},
+  configuredMappings: TmdbGenreMapping[] = [],
+  tmdbGenreIds: number[] = [],
+  mediaKind: TmdbMediaKind = "movie",
 ): TmdbGenreMatch[] {
-  const genresByName = new Map(
-    localGenres.map((genre) => [normalizeGenreName(genre.label), genre])
-  );
   const genresById = new Map(
     localGenres.map((genre) => [Number(genre.value), genre])
   );
 
-  return tmdbGenres.map((tmdbGenre) => {
+  const mappingByProviderKey = new Map(
+    configuredMappings
+      .filter((mapping) => mapping.scope === mediaKind)
+      .map((mapping) => [mapping.providerKey, mapping.genreId])
+  );
+
+  return tmdbGenres.map((tmdbGenre, index) => {
     const normalizedTmdbGenre = normalizeGenreName(tmdbGenre);
-    const manualGenre = genresById.get(manualGenreOverrides[normalizedTmdbGenre]);
-    if (manualGenre) {
+    const configuredGenreId = tmdbGenreIds[index] == null
+      ? undefined
+      : mappingByProviderKey.get(String(tmdbGenreIds[index]));
+    const mappedGenreId = configuredGenreId ?? manualGenreOverrides[normalizedTmdbGenre];
+    const mappedGenre = genresById.get(mappedGenreId);
+    if (mappedGenre) {
       return {
         tmdbGenre,
-        localGenre: manualGenre.label,
-        localGenreId: Number(manualGenre.value),
-        mappedByAlias: false,
-        mappedByManualOverride: true,
+        localGenre: mappedGenre.label,
+        localGenreId: Number(mappedGenre.value),
+        mappedByConfiguration: configuredGenreId != null,
+        mappedByManualOverride: configuredGenreId == null,
       };
     }
 
-    const mappedGenreName = genreAliases[normalizedTmdbGenre] ?? normalizedTmdbGenre;
-    const localGenre = genresByName.get(mappedGenreName);
-
     return {
       tmdbGenre,
-      localGenre: localGenre?.label,
-      localGenreId: localGenre ? Number(localGenre.value) : undefined,
-      mappedByAlias: mappedGenreName !== normalizedTmdbGenre,
+      localGenre: undefined,
+      localGenreId: undefined,
+      mappedByConfiguration: false,
       mappedByManualOverride: false,
     };
   });
@@ -166,9 +176,17 @@ export function mapTmdbMovieToVideoData(
   movie: TmdbMovieDetails,
   localGenres: SelectOption[],
   manualGenreOverrides: Record<string, number> = {},
-  selectedBackdropUrl?: string | null
+  selectedBackdropUrl?: string | null,
+  configuredMappings: TmdbGenreMapping[] = [],
 ): VideoData {
-  const genreIds = getTmdbGenreMatches(movie.genres, localGenres, manualGenreOverrides)
+  const genreIds = getTmdbGenreMatches(
+    movie.genres,
+    localGenres,
+    manualGenreOverrides,
+    configuredMappings,
+    movie.tmdbGenreIds ?? [],
+    movie.mediaKind,
+  )
     .map((match) => match.localGenreId)
     .filter((id): id is number => typeof id === "number");
 

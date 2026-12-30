@@ -71,7 +71,11 @@ builder.queryField("providerGenreMappings", (t) =>
     type: [ProviderGenreMapping],
     args: { provider: t.arg.string({ required: false, defaultValue: "tmdb" }) },
     resolve: async (_parent, args, context: JwtContext) => {
-      await requireGenreAdmin(context);
+      if (typeof context.jwt?.payload?.email !== "string" || !context.jwt.payload.email) {
+        throw new GraphQLError("Authentication is required.", {
+          extensions: { code: "UNAUTHENTICATED" },
+        });
+      }
       return getProviderGenreMappings(args.provider ?? "tmdb");
     },
   }),

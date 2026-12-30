@@ -13,7 +13,7 @@ export interface TmdbGenreMappingMatch {
   tmdbGenre: string;
   localGenre?: string;
   localGenreId?: number;
-  mappedByAlias: boolean;
+  mappedByConfiguration: boolean;
   mappedByManualOverride: boolean;
 }
 
@@ -33,7 +33,7 @@ export interface TmdbGenreMappingControlProps {
 function getGenreChipColor(match: TmdbGenreMappingMatch) {
   if (match.mappedByManualOverride) return "success";
   if (!match.localGenreId) return "danger";
-  if (match.mappedByAlias) return "warning";
+  if (match.mappedByConfiguration) return "accent";
   return "default";
 }
 
@@ -59,7 +59,8 @@ export const TmdbGenreMappingControl: React.FC<TmdbGenreMappingControlProps> = (
       <div className="flex flex-wrap gap-1">
         {genreMatches.length
           ? genreMatches.map((match) => {
-            const canOpenGenrePicker = Boolean(onUnmappedGenrePress) && !loadingGenres;
+            const canOpenGenrePicker =
+              Boolean(onUnmappedGenrePress) && !loadingGenres && !match.localGenreId;
             return (
               <button
                 key={match.tmdbGenre}

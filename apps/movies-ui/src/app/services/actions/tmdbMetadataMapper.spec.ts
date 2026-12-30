@@ -32,6 +32,7 @@ const movie: TmdbMovieDetails = {
   ],
   imdbId: "tt0133093",
   genres: ["Action", "Science Fiction", "Unknown"],
+  tmdbGenreIds: [28, 878, 999],
   productionCountries: ["United States of America", "Australia"],
   directors: ["Lana Wachowski", "Lilly Wachowski"],
   cast: [
@@ -79,32 +80,35 @@ const existingVideo: VideoData = {
 };
 
 describe("mapTmdbMovieToVideoData", () => {
-  it("classifies direct, alias-mapped, and unmatched TMDB genres", () => {
+  it("uses configured TMDB IDs and leaves unmapped genres for manual selection", () => {
     const result = getTmdbGenreMatches(["Action", "Science Fiction", "Unknown"], [
       { label: "Action", value: "1" },
       { label: "Sci-Fi", value: "15" },
-    ]);
+    ], {}, [
+      { scope: "movie", providerKey: "28", genreId: 1 },
+      { scope: "movie", providerKey: "878", genreId: 15 },
+    ], [28, 878, 999], "movie");
 
     expect(result).toEqual([
       {
         tmdbGenre: "Action",
         localGenre: "Action",
         localGenreId: 1,
-        mappedByAlias: false,
+        mappedByConfiguration: true,
         mappedByManualOverride: false,
       },
       {
         tmdbGenre: "Science Fiction",
         localGenre: "Sci-Fi",
         localGenreId: 15,
-        mappedByAlias: true,
+        mappedByConfiguration: true,
         mappedByManualOverride: false,
       },
       {
         tmdbGenre: "Unknown",
         localGenre: undefined,
         localGenreId: undefined,
-        mappedByAlias: false,
+        mappedByConfiguration: false,
         mappedByManualOverride: false,
       },
     ]);
@@ -122,7 +126,9 @@ describe("mapTmdbMovieToVideoData", () => {
     const result = mapTmdbMovieToVideoData(
       { ...movie, genres: ["Action", "Unknown"] },
       localGenres,
-      { unknown: 26 }
+      { unknown: 26 },
+      undefined,
+      [{ scope: "movie", providerKey: "28", genreId: 1 }]
     );
 
     expect(matches).toEqual([
@@ -130,11 +136,48 @@ describe("mapTmdbMovieToVideoData", () => {
         tmdbGenre: "Unknown",
         localGenre: "Undefined",
         localGenreId: 26,
-        mappedByAlias: false,
+        mappedByConfiguration: false,
         mappedByManualOverride: true,
       },
     ]);
     expect(result.genreIds).toEqual([1, 26]);
+  });
+
+  it("prefers configured mappings over one-time overrides and respects movie/TV scope", () => {
+    const matches = getTmdbGenreMatches(
+      ["Drama", "Drama"],
+      [
+        { label: "Configured Drama", value: "7" },
+        { label: "TV Drama", value: "8" },
+        { label: "Temporary", value: "9" },
+      ],
+      { drama: 9 },
+      [
+        { scope: "movie", providerKey: "18", genreId: 7 },
+        { scope: "tv", providerKey: "18", genreId: 8 },
+      ],
+      [18, 18],
+      "movie",
+    );
+
+    expect(matches.map(({ localGenreId, mappedByConfiguration, mappedByManualOverride }) => ({
+      localGenreId,
+      mappedByConfiguration,
+      mappedByManualOverride,
+    }))).toEqual([
+      { localGenreId: 7, mappedByConfiguration: true, mappedByManualOverride: false },
+      { localGenreId: 7, mappedByConfiguration: true, mappedByManualOverride: false },
+    ]);
+    expect(
+      getTmdbGenreMatches(
+        ["Drama"],
+        [{ label: "TV Drama", value: "8" }, { label: "Temporary", value: "9" }],
+        { drama: 9 },
+        [{ scope: "tv", providerKey: "18", genreId: 8 }],
+        [18],
+        "tv",
+      )[0].localGenreId,
+    ).toBe(8);
   });
 
   it("maps TMDB metadata into the existing video form shape", () => {
@@ -142,6 +185,9 @@ describe("mapTmdbMovieToVideoData", () => {
       { label: "Action", value: "1" },
       { label: "Sci-Fi", value: "15" },
       { label: "Drama", value: "7" },
+    ], {}, undefined, [
+      { scope: "movie", providerKey: "28", genreId: 1 },
+      { scope: "movie", providerKey: "878", genreId: 15 },
     ]);
 
     expect(result).toEqual(

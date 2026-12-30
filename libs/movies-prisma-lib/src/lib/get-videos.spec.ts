@@ -61,7 +61,7 @@ describe("getVideos", () => {
     const suggestions = await getVideoSuggestions({
       deleteMode: "ONLY_DELETED",
       mediaType: ["DVD"],
-      genreName: ["Action"],
+      genreIds: [1],
     }, "matrix");
 
     expect(suggestions).toHaveLength(8);
@@ -154,11 +154,20 @@ describe("getVideos", () => {
     expect(result.videos.every(v => v.diskid?.startsWith("R18F5"))).toBe(true);
   });
 
-  it("should filter by genreName", async () => {
-    const args = { genreName: ["Comedy"] };
+  it("should filter by genre ID", async () => {
+    const args = { genreIds: [4] };
     const result = await getVideos(args, undefined);
     expect(result.videos.some(v =>
-      v.videodb_videogenre?.some(g => g.genre.name.includes("Comedy"))
+      v.videodb_videogenre?.some(g => g.genre.name === "Comedy")
+    )).toBe(true);
+  });
+
+  it("filters by multiple local genre IDs with match-any semantics", async () => {
+    const genreIds = [1, 4];
+    const result = await getVideos({ genreIds }, undefined);
+    expect(result.videos.length).toBeGreaterThan(0);
+    expect(result.videos.every((video) =>
+      video.videodb_videogenre?.some(({ genre }) => ["Action", "Comedy"].includes(genre.name)),
     )).toBe(true);
   });
 

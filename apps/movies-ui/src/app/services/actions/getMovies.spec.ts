@@ -32,16 +32,17 @@ describe("getMovies", () => {
       false,
       true,
       [],
-      [],
       ["11", "12"],
       "jan",
       10,
       0,
+      [3, 8],
     );
 
     expect(query).toHaveBeenCalledWith(expect.objectContaining({
       variables: expect.objectContaining({
         excludedIds: ["11", "12"],
+        genreIds: [3, 8],
       }),
       fetchPolicy: "no-cache",
     }));

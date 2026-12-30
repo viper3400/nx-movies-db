@@ -28,7 +28,7 @@ export type GetMovieSuggestionsVariables = {
   filterFavorites: boolean;
   filterFlagged: boolean;
   mediaType: string[];
-  genreName: string[];
+  genreIds?: number[];
   userName: string;
 };
 
@@ -43,7 +43,7 @@ const GET_MOVIE_SUGGESTIONS: TypedDocumentNode<
     $filterFavorites: Boolean!
     $filterFlagged: Boolean!
     $mediaType: [String!]!
-    $genreName: [String!]!
+    $genreIds: [Int!]
     $userName: String!
   ) {
     videoSuggestions(
@@ -53,7 +53,7 @@ const GET_MOVIE_SUGGESTIONS: TypedDocumentNode<
       filterFavorites: $filterFavorites
       filterFlagged: $filterFlagged
       mediaType: $mediaType
-      genreName: $genreName
+      genreIds: $genreIds
       userName: $userName
     ) {
       id

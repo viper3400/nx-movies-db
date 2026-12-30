@@ -160,13 +160,13 @@ describe("useMovieSearch", () => {
       await result.current.handleRandomSearchRequest({} as any);
     });
 
-    expect(getMoviesMock.mock.calls[0][8]).toEqual([]);
+    expect(getMoviesMock.mock.calls[0][7]).toEqual([]);
 
     await act(async () => {
       await result.current.handleRandomSearchRequest({} as any);
     });
 
-    expect(getMoviesMock.mock.calls[1][8]).toEqual(["1", "2"]);
+    expect(getMoviesMock.mock.calls[1][7]).toEqual(["1", "2"]);
 
     await waitFor(() => {
       const stored = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");
@@ -183,7 +183,7 @@ describe("useMovieSearch", () => {
     const { result } = renderHook(() => useMovieSearch({
       session,
       availableMediaTypes: [{ value: "dvd", label: "DVD" }],
-      availableGenres: [{ value: "action", label: "Action" }],
+      availableGenres: [{ value: "4", label: "Comedy" }],
     }));
 
     act(() => result.current.setSearchText("m"));
@@ -194,7 +194,7 @@ describe("useMovieSearch", () => {
       ...result.current.filters,
       filterForFavorites: true,
       filterForMediaTypes: ["dvd"],
-      filterForGenres: ["action"],
+      filterForGenres: ["4"],
     }));
     act(() => result.current.setSearchText("ma"));
     await act(async () => jest.advanceTimersByTimeAsync(250));
@@ -203,7 +203,7 @@ describe("useMovieSearch", () => {
       query: "ma",
       filterFavorites: true,
       mediaType: ["DVD"],
-      genreName: ["Action"],
+      genreIds: [4],
       userName: "jan",
     }));
     jest.useRealTimers();
@@ -381,10 +381,10 @@ describe("useMovieSearch", () => {
         false,
         expect.anything(),
         expect.anything(),
-        [],
         "jan",
         10,
         0,
+        [],
       );
     });
     await waitFor(() => {
@@ -427,10 +427,10 @@ describe("useMovieSearch", () => {
       false,
       expect.anything(),
       expect.anything(),
-      [],
       "jan",
       10,
       0,
+      [],
     );
   });
 
@@ -542,7 +542,7 @@ describe("useMovieSearch", () => {
       await result.current.handleRandomSearchRequest({} as any);
     });
 
-    expect(getMoviesMock.mock.calls[1][8]).toEqual(["3053", "2444", "2150", "2944"]);
+    expect(getMoviesMock.mock.calls[1][7]).toEqual(["3053", "2444", "2150", "2944"]);
 
     await waitFor(() => {
       const stored = JSON.parse(localStorage.getItem("moviesSearchState") ?? "{}");

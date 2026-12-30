@@ -1,7 +1,7 @@
 import { VideoQueryArgs } from "../types";
 
 export const buildWhereClause = (args: VideoQueryArgs): any => {
-  const { ids, excludedIds, title, diskid, genreName, mediaType, ownerid, userName, filterFavorites, filterFlagged, deleteMode, tvSeriesMode } = args;
+  const { ids, excludedIds, title, diskid, genreIds, mediaType, ownerid, userName, filterFavorites, filterFlagged, deleteMode, tvSeriesMode } = args;
 
   if ((filterFlagged || filterFavorites) && !userName) {
     throw new Error("Username must be set");
@@ -33,13 +33,9 @@ export const buildWhereClause = (args: VideoQueryArgs): any => {
         owner_id: ownerid ? { equals: parseInt(ownerid, 10) } : undefined,
       },
       { diskid: diskid ? { startsWith: diskid } : undefined },
-      genreName && genreName.length > 0 ? {
+      genreIds && genreIds.length > 0 ? {
         videodb_videogenre: {
-          some: {
-            genre: {
-              name: genreName ? { in: genreName } : undefined,
-            },
-          },
+          some: { genre_id: { in: genreIds } },
         },
       } : {},
       {

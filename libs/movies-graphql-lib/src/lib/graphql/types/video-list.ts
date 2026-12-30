@@ -20,8 +20,8 @@ builder.queryType({
         diskid: t.arg.string({
           description: "Filter videos by disk ID",
         }),
-        genreName: t.arg.stringList({
-          description: "Filter videos by genre name",
+        genreIds: t.arg.intList({
+          description: "Filter videos by local genre IDs (matches any selected ID)",
         }),
         mediaType: t.arg.stringList({
           description: "Filter videos by media type",
@@ -93,7 +93,7 @@ builder.queryType({
       type: [VideoSuggestion],
       args: {
         query: t.arg.string({ required: true }),
-        genreName: t.arg.stringList(),
+        genreIds: t.arg.intList(),
         mediaType: t.arg.stringList(),
         userName: t.arg.string(),
         filterFavorites: t.arg.boolean(),

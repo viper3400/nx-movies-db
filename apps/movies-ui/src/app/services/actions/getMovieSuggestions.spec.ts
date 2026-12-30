@@ -21,12 +21,12 @@ describe("getMovieSuggestions", () => {
       filterFavorites: true,
       filterFlagged: false,
       mediaType: ["DVD"],
-      genreName: ["Action"],
+      genreIds: [4],
       userName: "jan",
     })).resolves.toEqual([{ id: "42", title: "Matrix", subtitle: null, diskid: "R01F1" }]);
 
     expect(query).toHaveBeenCalledWith(expect.objectContaining({
-      variables: expect.objectContaining({ query: "ma", mediaType: ["DVD"], genreName: ["Action"] }),
+      variables: expect.objectContaining({ query: "ma", mediaType: ["DVD"], genreIds: [4] }),
     }));
   });
 });

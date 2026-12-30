@@ -422,6 +422,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Manage genres (administrators)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#map-tmdb-genres" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Map TMDB genres
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -721,6 +738,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Manage genres (administrators)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#map-tmdb-genres" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Map TMDB genres
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -829,6 +863,18 @@ or rename an existing genre. Renaming keeps its existing movie assignments.</p>
 <p>The table shows how many movies use each genre. A genre can be deleted only
 when its movie count is zero; genres assigned to one or more movies cannot be
 deleted. This keeps existing collection assignments intact.</p>
+<h3 id="map-tmdb-genres">Map TMDB genres<a class="headerlink" href="#map-tmdb-genres" title="Permanent link">&para;</a></h3>
+<p>Each local genre can be linked to a TMDB genre separately for movies and TV
+series. In the genre table, use the mapping control in that genre's <strong>TMDB</strong>
+column, then choose a genre from the <strong>Movies</strong> or <strong>TV</strong> catalog. The mapping
+uses TMDB's genre ID, so it continues to work even if the displayed genre name
+differs from your local name. The count beside a TMDB genre shows how many local
+genres currently use that mapping. Use the control again to remove a mapping.</p>
+<p>When you import or refresh metadata from TMDB, configured mappings automatically
+select the corresponding local genres for the matching media type. TMDB genres
+without a mapping are left available for you to choose manually in the metadata
+review panel. That manual choice applies only to the current import or refresh;
+it does not create or change a mapping.</p>
 <p>The Administration menu item is shown only to administrators. Opening
 <code>/administration</code> directly does not grant access; non-admin users receive an
 access-denied message. The old <code>/users</code> route has been removed.</p>

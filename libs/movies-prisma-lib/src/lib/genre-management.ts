@@ -1,5 +1,14 @@
 import { prisma } from "../prismaclient";
 
+export type ProviderGenreMapping = {
+  id: number;
+  provider: string;
+  scope: string;
+  providerKey: string;
+  label: string;
+  genreId: number;
+};
+
 const genreWithMovieCount = {
   id: true,
   name: true,
@@ -60,6 +69,37 @@ export async function deleteUnusedGenre(id: number) {
   if (genre._count.videodb_videogenre > 0) {
     throw new Error("Genres assigned to movies cannot be deleted.");
   }
+  const mappings = await prisma.movies_provider_genre_mappings.count({ where: { genreId: id } });
+  if (mappings > 0) throw new Error("Remove provider genre mappings before deleting this genre.");
   await prisma.videodb_genres.delete({ where: { id } });
+  return id;
+}
+
+export async function getProviderGenreMappings(provider = "tmdb"): Promise<ProviderGenreMapping[]> {
+  return prisma.movies_provider_genre_mappings.findMany({
+    where: { provider },
+    orderBy: [{ scope: "asc" }, { label: "asc" }, { providerKey: "asc" }],
+  });
+}
+
+export async function assignProviderGenre(
+  provider: string,
+  scope: string,
+  providerKey: string,
+  label: string,
+  genreId: number,
+): Promise<ProviderGenreMapping> {
+  if (![provider, scope, providerKey, label].every((value) => value.trim())) {
+    throw new Error("Provider, scope, key, and label are required.");
+  }
+  const genre = await prisma.videodb_genres.findUnique({ where: { id: genreId }, select: { id: true } });
+  if (!genre) throw new Error("Genre not found.");
+  return prisma.movies_provider_genre_mappings.create({
+    data: { provider: provider.trim(), scope: scope.trim(), providerKey: providerKey.trim(), label: label.trim(), genreId },
+  });
+}
+
+export async function removeProviderGenreMapping(id: number): Promise<number> {
+  await prisma.movies_provider_genre_mappings.delete({ where: { id } });
   return id;
 }

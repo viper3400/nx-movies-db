@@ -7,6 +7,12 @@ jest.mock("../prismaclient", () => ({
       findUnique: jest.fn(),
       delete: jest.fn(),
     },
+    movies_provider_genre_mappings: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      delete: jest.fn(),
+    },
   },
 }));
 
@@ -16,6 +22,9 @@ import {
   deleteUnusedGenre,
   getGenresForManagement,
   renameGenre,
+  assignProviderGenre,
+  getProviderGenreMappings,
+  removeProviderGenreMapping,
 } from "./genre-management";
 
 const genres = prisma.videodb_genres;
@@ -76,5 +85,31 @@ describe("genre management data access", () => {
     await expect(deleteUnusedGenre(3)).resolves.toBe(3);
     await expect(deleteUnusedGenre(7)).rejects.toThrow("Genres assigned to movies cannot be deleted.");
     expect(genres.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows one provider identity to map to multiple local genres and keeps scopes separate", async () => {
+    jest.mocked(genres.findUnique)
+      .mockResolvedValueOnce({ id: 4 } as never)
+      .mockResolvedValueOnce({ id: 6 } as never)
+      .mockResolvedValueOnce({ id: 4 } as never);
+    const create = prisma.movies_provider_genre_mappings.create;
+    jest.mocked(create)
+      .mockResolvedValueOnce({ id: 1, provider: "tmdb", scope: "movie", providerKey: "18", label: "Drama", genreId: 4 } as never)
+      .mockResolvedValueOnce({ id: 2, provider: "tmdb", scope: "movie", providerKey: "18", label: "Drama", genreId: 6 } as never)
+      .mockResolvedValueOnce({ id: 3, provider: "tmdb", scope: "tv", providerKey: "18", label: "Drama", genreId: 4 } as never);
+    await expect(assignProviderGenre("tmdb", "movie", "18", "Drama", 4)).resolves.toMatchObject({ id: 1 });
+    await expect(assignProviderGenre("tmdb", "movie", "18", "Drama", 6)).resolves.toMatchObject({ id: 2 });
+    await expect(assignProviderGenre("tmdb", "tv", "18", "Drama", 4)).resolves.toMatchObject({ id: 3 });
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(create).toHaveBeenNthCalledWith(1, { data: { provider: "tmdb", scope: "movie", providerKey: "18", label: "Drama", genreId: 4 } });
+    expect(create).toHaveBeenNthCalledWith(2, { data: { provider: "tmdb", scope: "movie", providerKey: "18", label: "Drama", genreId: 6 } });
+    expect(create).toHaveBeenNthCalledWith(3, { data: { provider: "tmdb", scope: "tv", providerKey: "18", label: "Drama", genreId: 4 } });
+  });
+
+  it("lists and removes provider mappings", async () => {
+    jest.mocked(prisma.movies_provider_genre_mappings.findMany).mockResolvedValue([] as never);
+    await expect(getProviderGenreMappings()).resolves.toEqual([]);
+    jest.mocked(prisma.movies_provider_genre_mappings.delete).mockResolvedValue({ id: 8 } as never);
+    await expect(removeProviderGenreMapping(8)).resolves.toBe(8);
   });
 });

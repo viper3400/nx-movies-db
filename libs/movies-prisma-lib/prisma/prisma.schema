@@ -56,6 +56,19 @@ model movies_user_search_preferences {
   filters  String @db.Text
 }
 
+model movies_provider_genre_mappings {
+  id          Int            @id @default(autoincrement())
+  provider    String         @db.VarChar(50)
+  scope       String         @db.VarChar(100)
+  providerKey String         @db.VarChar(255)
+  label       String         @db.VarChar(255)
+  genreId     Int            @db.UnsignedInt
+  genre       videodb_genres @relation(fields: [genreId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, scope, providerKey, genreId], map: "movies_provider_genre_identity_genre")
+  @@index([genreId], map: "movies_provider_genre_genreId_idx")
+}
+
 model videodb_actors {
   name    String   @id @db.VarChar(255)
   actorid String   @default("") @db.VarChar(15)
@@ -69,6 +82,7 @@ model videodb_genres {
   id                 Int                  @id @default(autoincrement()) @db.UnsignedInt
   name               String               @db.VarChar(255)
   videodb_videogenre videodb_videogenre[]
+  providerMappings   movies_provider_genre_mappings[]
 }
 
 model videodb_mediatypes {

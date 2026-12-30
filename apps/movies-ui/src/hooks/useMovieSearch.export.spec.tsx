@@ -48,7 +48,7 @@ describe("useMovieSearch export", () => {
     const { result } = renderHook(() => useMovieSearch({
       session: { userName: "jan" },
       availableMediaTypes: [{ value: "dvd", label: "DVD" }],
-      availableGenres: [{ value: "action", label: "Action" }],
+      availableGenres: [{ value: "4", label: "Comedy" }],
     }));
 
     act(() => {
@@ -58,7 +58,7 @@ describe("useMovieSearch export", () => {
         deleteMode: "EXCLUDE_DELETED",
         filterForFavorites: true,
         filterForMediaTypes: ["dvd"],
-        filterForGenres: ["action"],
+        filterForGenres: ["4"],
       });
     });
 
@@ -85,11 +85,11 @@ describe("useMovieSearch export", () => {
       false,
       false,
       ["DVD"],
-      ["Action"],
       [],
       "jan",
       100,
       0,
+      [4],
     ]);
     expect(exportCalls[1]).toEqual([
       "Matrix",
@@ -99,11 +99,11 @@ describe("useMovieSearch export", () => {
       false,
       false,
       ["DVD"],
-      ["Action"],
       [],
       "jan",
       100,
       100,
+      [4],
     ]);
     expect(downloadMoviesCsv).toHaveBeenCalledTimes(1);
     const csv = (downloadMoviesCsv as jest.Mock).mock.calls[0][0] as string;

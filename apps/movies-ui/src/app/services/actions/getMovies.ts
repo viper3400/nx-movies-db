@@ -36,7 +36,7 @@ type GetMoviesVariables = {
   filterFavorites: boolean;
   filterFlagged: boolean;
   mediaType: string[];
-  genreName: string[];
+  genreIds: number[];
   randomOrder: boolean;
   userName: string;
   take: number;
@@ -53,7 +53,7 @@ const getMovieByTitle: TypedDocumentNode<GetMoviesResult, GetMoviesVariables> = 
     $filterFavorites: Boolean!,
     $filterFlagged: Boolean!,
     $mediaType: [String!]!,
-    $genreName: [String!]!,
+    $genreIds: [Int!]!,
     $randomOrder: Boolean!,
     $userName: String!,
     $take: Int!,
@@ -68,7 +68,7 @@ const getMovieByTitle: TypedDocumentNode<GetMoviesResult, GetMoviesVariables> = 
       filterFavorites: $filterFavorites,
       filterFlagged: $filterFlagged,
       mediaType: $mediaType,
-      genreName: $genreName,
+      genreIds: $genreIds,
       randomOrder: $randomOrder,
       userName: $userName,
       queryPlot: true,
@@ -104,11 +104,11 @@ export async function getMovies(
   filterFlagged: boolean,
   filterRandom: boolean,
   mediaType: string[],
-  genreName: string[],
   excludedIds: string[],
   userName: string,
   take: number,
-  skip: number) {
+  skip: number,
+  genreIds: number[] = []) {
 
   let searchTitle = "";
   let searchDiskId = "";
@@ -128,7 +128,7 @@ export async function getMovies(
     filterFavorites: filterFavorites,
     filterFlagged: filterFlagged,
     mediaType: mediaType,
-    genreName: genreName,
+    genreIds,
     randomOrder: filterRandom,
     userName: userName,
     take: take,

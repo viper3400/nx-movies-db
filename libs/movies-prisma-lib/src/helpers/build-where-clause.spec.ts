@@ -15,4 +15,14 @@ describe("buildWhereClause", () => {
       ],
     });
   });
+
+  it("filters by any selected local genre ID", () => {
+    const where = buildWhereClause({ genreIds: [7, 12] });
+
+    expect(where.AND).toContainEqual({
+      videodb_videogenre: {
+        some: { genre_id: { in: [7, 12] } },
+      },
+    });
+  });
 });

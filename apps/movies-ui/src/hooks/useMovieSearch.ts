@@ -252,7 +252,7 @@ export function useMovieSearch({
         filterFavorites: filters.filterForFavorites,
         filterFlagged: filters.filterForWatchAgain,
         mediaType: getNameFromId(filters.filterForMediaTypes, availableMediaTypes),
-        genreName: getNameFromId(filters.filterForGenres, availableGenres),
+        genreIds: filters.filterForGenres.map(Number),
         userName: session.userName,
       };
       const databaseSuggestions = getMovieSuggestions(suggestionArgs).catch(() => []);
@@ -355,7 +355,6 @@ export function useMovieSearch({
       if (!lastSearch || lastSearch.random) return;
       const exportFilters = lastSearch.filters;
       const mediaTypes = getNameFromId(exportFilters.filterForMediaTypes, availableMediaTypes);
-      const genres = getNameFromId(exportFilters.filterForGenres, availableGenres);
       const batchSize = 100;
       const exportedMovies: Movie[] = [];
       let offset = 0;
@@ -370,11 +369,11 @@ export function useMovieSearch({
           exportFilters.filterForWatchAgain,
           false,
           mediaTypes,
-          genres,
           [],
           session.userName,
           batchSize,
           offset,
+          exportFilters.filterForGenres.map(Number),
         );
         const page = data?.videos?.videos ?? [];
         totalCount = data?.videos?.requestMeta?.totalCount ?? 0;
@@ -456,11 +455,11 @@ export function useMovieSearch({
         filters.filterForWatchAgain,
         randomSearchRef.current,
         getNameFromId(filters.filterForMediaTypes, availableMediaTypes),
-        getNameFromId(filters.filterForGenres, availableGenres),
         randomSearchRef.current ? recentRandomMovieIds : [],
         session.userName,
         10,
-        page * 10
+        page * 10,
+        filters.filterForGenres.map(Number)
       );
 
       if (page === 0) {

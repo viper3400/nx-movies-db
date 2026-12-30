@@ -16,5 +16,13 @@ describe("upsertVideoData mutation", () => {
 
     expect(query?.args.find((argument) => argument.name === "query")?.type.toString()).toBe("String!");
     expect(query?.type.toString()).toBe("[VideoSuggestion!]");
+    expect(query?.args.find((argument) => argument.name === "genreIds")?.type.toString()).toBe("[Int!]");
+  });
+
+  it("exposes stable genre ID filtering for videos", () => {
+    const query = schema.getQueryType()?.getFields().videos;
+
+    expect(query?.args.find((argument) => argument.name === "genreIds")?.type.toString()).toBe("[Int!]");
+    expect(query?.args.some((argument) => argument.name === "genreName")).toBe(false);
   });
 });

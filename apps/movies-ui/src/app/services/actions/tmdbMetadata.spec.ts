@@ -122,7 +122,7 @@ describe("tmdbMetadata actions", () => {
           vote_average: 8.2,
           poster_path: "/poster.jpg",
           backdrop_path: "/backdrop.jpg",
-          genres: [{ name: "Action" }],
+          genres: [{ id: 28, name: "Action" }],
           production_countries: [{ name: "United States of America" }],
         }),
       })
@@ -212,6 +212,7 @@ describe("tmdbMetadata actions", () => {
       ],
       imdbId: "tt0133093",
       genres: ["Action"],
+      tmdbGenreIds: [28],
       productionCountries: ["United States of America"],
       directors: ["Director"],
       cast: [
@@ -267,7 +268,7 @@ describe("tmdbMetadata actions", () => {
           vote_average: 8.5,
           poster_path: "/poster.jpg",
           backdrop_path: "/backdrop.jpg",
-          genres: [{ name: "Drama" }],
+          genres: [{ id: 18, name: "Drama" }],
           production_countries: [{ name: "United States of America" }],
           created_by: [{ name: "David Benioff" }, { name: "D. B. Weiss" }],
         }),
@@ -336,6 +337,7 @@ describe("tmdbMetadata actions", () => {
       ],
       imdbId: "tt0944947",
       genres: ["Drama"],
+      tmdbGenreIds: [18],
       productionCountries: ["United States of America"],
       directors: ["David Benioff", "D. B. Weiss"],
       cast: [

@@ -6,7 +6,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { VideoData } from "@nx-movies-db/shared-types";
 import { normalizeVideoDataForForm, UpsertVideoForm } from "./upsert-video-form";
-import { searchTmdbMovies, upsertVideoData } from "../app/services/actions";
+import { getTmdbGenreMappings, searchTmdbMovies, upsertVideoData } from "../app/services/actions";
 import { useAvailableMediaAndGenres } from "../hooks/useAvailableMediaAndGenres";
 import { useAvailableOwners } from "../hooks/useAvailableOwners";
 import { navigateTo } from "../lib/navigate-to";
@@ -222,6 +222,7 @@ jest.mock("@nx-movies-db/shared-ui", () => {
             key={match.tmdbGenre}
             data-testid={`mock-tmdb-merge-genre-${match.tmdbGenre}`}
             type="button"
+            disabled={Boolean(match.localGenre)}
             onClick={() => onUnmappedGenrePress?.(match.tmdbGenre)}
           >
             {match.localGenre ? `${match.tmdbGenre} -> ${match.localGenre}` : match.tmdbGenre}
@@ -254,6 +255,7 @@ jest.mock("@nx-movies-db/shared-ui", () => {
 
 jest.mock("../app/services/actions", () => ({
   ...jest.requireActual("../app/services/actions/tmdbMetadataMapper"),
+  getTmdbGenreMappings: jest.fn(() => Promise.resolve([])),
   getNextDiskIdSuggestion: jest.fn(() => Promise.resolve({ nextDiskIdSuggestion: null })),
   searchTmdbMovies: jest.fn(),
   upsertVideoData: jest.fn(),
@@ -281,6 +283,7 @@ jest.mock("../lib/app-toast", () => ({
 
 const mockUpsertVideoData = jest.mocked(upsertVideoData);
 const mockSearchTmdbMovies = jest.mocked(searchTmdbMovies);
+const mockGetTmdbGenreMappings = jest.mocked(getTmdbGenreMappings);
 const mockUseAvailableMediaAndGenres = jest.mocked(useAvailableMediaAndGenres);
 const mockUseAvailableOwners = jest.mocked(useAvailableOwners);
 const mockNavigateTo = jest.mocked(navigateTo);
@@ -348,6 +351,7 @@ describe("UpsertVideoForm", () => {
     };
     mockUpsertVideoData.mockResolvedValue({ id: 99, title: "Saved" } as VideoData);
     mockSearchTmdbMovies.mockResolvedValue([]);
+    mockGetTmdbGenreMappings.mockResolvedValue([]);
     global.fetch = jest.fn();
   });
 
@@ -835,6 +839,69 @@ describe("UpsertVideoForm", () => {
         })
       );
     });
+  });
+
+  it("loads configured TMDB genre mappings and does not offer manual selection for mapped genres", async () => {
+    mockMediaAndGenresState = {
+      ...mockMediaAndGenresState,
+      availableGenres: [{ label: "Sci-Fi", value: "15" }],
+    };
+    mockUseAvailableMediaAndGenres.mockImplementation(() => mockMediaAndGenresState);
+    mockGetTmdbGenreMappings.mockResolvedValue([
+      { scope: "movie", providerKey: "878", genreId: 15 },
+    ]);
+    mockSearchTmdbMovies.mockResolvedValue([
+      {
+        id: 603,
+        mediaKind: "movie",
+        title: "Matrix",
+        originalTitle: "The Matrix",
+        overview: "A hacker story.",
+        releaseDate: "1999-03-31",
+        posterUrl: null,
+      },
+    ]);
+    jest.mocked(global.fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: 603,
+        mediaKind: "movie",
+        title: "Matrix",
+        originalTitle: "The Matrix",
+        overview: "",
+        releaseDate: "1999-03-31",
+        runtime: null,
+        voteAverage: null,
+        posterUrl: null,
+        backdropUrl: null,
+        backdropCandidates: [],
+        imdbId: null,
+        genres: ["Science Fiction"],
+        tmdbGenreIds: [878],
+        productionCountries: [],
+        directors: [],
+        cast: [],
+        language: "en-US",
+      }),
+    } as Response);
+
+    render(
+      <UpsertVideoForm
+        defaultOwnerId={7}
+        initialValues={{ ...baseVideoData, id: 530, genreIds: [] }}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("tmdb-refresh-toggle"));
+    fireEvent.click(screen.getByTestId("tmdb-refresh-search-submit"));
+    await waitFor(() => expect(screen.getByTestId("mock-tmdb-result-603")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("mock-tmdb-result-603"));
+
+    const mappedGenre = await screen.findByTestId("mock-tmdb-merge-genre-Science Fiction");
+    expect(mappedGenre).toHaveTextContent("Science Fiction -> Sci-Fi");
+    expect(mappedGenre).toBeDisabled();
+    expect(mockGetTmdbGenreMappings).toHaveBeenCalled();
+    expect(screen.queryByTestId("mock-tmdb-merge-manual-genre-select")).not.toBeInTheDocument();
   });
 
   it("loads an existing stored TMDB reference directly while keeping search available", async () => {

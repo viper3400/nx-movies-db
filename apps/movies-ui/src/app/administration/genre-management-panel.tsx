@@ -1,14 +1,20 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { GenreManagementTable } from "@nx-movies-db/shared-ui";
-import { useState, type FormEvent } from "react";
+import { GenreManagementTable, tmdbGenreScopes, type GenreManagementCatalog } from "@nx-movies-db/shared-ui";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { showAppToast } from "../../lib/app-toast";
 import {
   addGenre,
   removeUnusedGenre,
   updateGenreName,
+  assignTmdbGenreMapping,
+  getTmdbGenreMappings,
+  getTmdbGenres,
+  unassignTmdbGenreMapping,
+  type ProviderGenreMapping,
+  type TmdbGenre,
   type ManagedGenre,
 } from "../services/actions/genreManagement";
 
@@ -19,6 +25,66 @@ export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState("");
   const [pending, setPending] = useState(false);
+  const [mappings, setMappings] = useState<ProviderGenreMapping[]>([]);
+  const [mappingsStatus, setMappingsStatus] = useState<"loading" | "error" | "ready">("loading");
+  const [catalogs, setCatalogs] = useState<Partial<Record<TmdbGenre["scope"], GenreManagementCatalog>>>({});
+  const loadingScopes = useRef(new Set<TmdbGenre["scope"]>());
+
+  useEffect(() => {
+    void refreshMappings();
+  }, []);
+
+  async function refreshMappings() {
+    setMappingsStatus("loading");
+    try {
+      const result = await getTmdbGenreMappings();
+      if (!result.ok) throw new Error(result.error);
+      setMappings(result.data);
+      setMappingsStatus("ready");
+    } catch {
+      setMappingsStatus("error");
+    }
+  }
+
+  async function loadCatalog(scope: TmdbGenre["scope"]) {
+    if (catalogs[scope]?.status === "ready" || loadingScopes.current.has(scope)) return;
+    loadingScopes.current.add(scope);
+    setCatalogs((current) => ({ ...current, [scope]: { status: "loading" } }));
+    try {
+      const result = await getTmdbGenres(scope);
+      if (!result.ok) throw new Error(result.error);
+      setCatalogs((current) => ({
+        ...current,
+        [scope]: { status: "ready", genres: result.data.sort((a, b) => a.name.localeCompare(b.name)) },
+      }));
+    } catch {
+      setCatalogs((current) => ({ ...current, [scope]: { status: "error" } }));
+    } finally {
+      loadingScopes.current.delete(scope);
+    }
+  }
+
+  async function mapGenre(genreId: number, tmdbGenre: TmdbGenre) {
+    setPending(true);
+    try {
+      const result = await assignTmdbGenreMapping(tmdbGenre.scope, String(tmdbGenre.id), tmdbGenre.name, genreId);
+      if (!result.ok) throw new Error(result.error);
+      setMappings((current) => [...current, result.data]);
+    } catch (error) {
+      showAppToast({ title: t("genre_management.error_title"), description: error instanceof Error ? error.message : String(error), severity: "danger" });
+    } finally { setPending(false); }
+  }
+
+  async function unmapGenre(mappingId: number) {
+    setPending(true);
+    try {
+      const result = await unassignTmdbGenreMapping(mappingId);
+      if (!result.ok) throw new Error(result.error);
+      setMappings((current) => current.filter((item) => item.id !== mappingId));
+    } catch (error) {
+      showAppToast({ title: t("genre_management.error_title"), description: error instanceof Error ? error.message : String(error), severity: "danger" });
+    } finally { setPending(false); }
+  }
 
   async function submitAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,6 +188,17 @@ export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
         onRename={submitRename}
         onCancelRename={() => setEditingId(null)}
         onDelete={deleteGenre}
+        providerMappings={mappings}
+        tmdb={{
+          catalogs,
+          mappingsStatus,
+          onOpen: () => {
+            if (mappingsStatus === "error") void refreshMappings();
+            for (const scope of tmdbGenreScopes) void loadCatalog(scope);
+          },
+          onAssign: mapGenre,
+          onRemove: unmapGenre,
+        }}
       />
     </section>
   );

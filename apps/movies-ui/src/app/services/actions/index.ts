@@ -1,4 +1,5 @@
 export * from "./getGenres";
+export * from "./getTmdbGenreMappings";
 export * from "./getMediaTypes";
 export * from "./getOwners";
 export * from "./getMovies";

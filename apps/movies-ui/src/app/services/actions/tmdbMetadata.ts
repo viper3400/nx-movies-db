@@ -30,7 +30,7 @@ type TmdbMovieDetailsResponse = {
   vote_average?: number | null;
   poster_path?: string | null;
   backdrop_path?: string | null;
-  genres?: Array<{ name?: string }>;
+  genres?: Array<{ id?: number; name?: string }>;
   production_countries?: Array<{ name?: string }>;
   created_by?: Array<{ name?: string }>;
   external_ids?: {
@@ -255,6 +255,9 @@ export async function getTmdbMovieMetadata(tmdbId: number, mediaKind: TmdbMediaK
     backdropCandidates,
     imdbId: externalIds?.imdb_id ?? null,
     genres: (movie.genres ?? []).map((genre) => genre.name).filter((name): name is string => !!name),
+    tmdbGenreIds: (movie.genres ?? [])
+      .filter((genre): genre is { id: number; name?: string } => typeof genre.id === "number" && !!genre.name)
+      .map((genre) => genre.id),
     productionCountries: (movie.production_countries ?? [])
       .map((country) => country.name)
       .filter((name): name is string => !!name),

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import i18n from "../i18n/i18n";
 import { GenreManagementTable } from "./genre-management-table";
 
@@ -55,5 +55,43 @@ export const Renaming: Story = {
     await expect(row.getByRole("textbox", { name: "Genre" })).toHaveValue("Western");
     await expect(row.getByRole("button", { name: "Save" })).toBeEnabled();
     await expect(row.getByRole("button", { name: "Discard" })).toBeEnabled();
+  },
+};
+
+export const WithTmdbMappings: Story = {
+  args: {
+    providerMappings: [
+      { id: 1, scope: "movie", providerKey: "18", label: "Drama", genreId: 1 },
+      { id: 2, scope: "tv", providerKey: "18", label: "Drama", genreId: 1 },
+      { id: 3, scope: "movie", providerKey: "37", label: "Western", genreId: 1 },
+    ],
+    tmdb: {
+      mappingsStatus: "ready",
+      catalogs: {
+        movie: { status: "ready", genres: [{ id: 37, name: "Western", scope: "movie" }] },
+        tv: { status: "ready", genres: [{ id: 80, name: "Crime", scope: "tv" }] },
+      },
+      onOpen: fn(),
+      onAssign: fn(),
+      onRemove: fn(),
+    },
+  },
+  play: async ({ canvasElement, userEvent, args }) => {
+    await i18n.changeLanguage("en");
+    const canvas = within(canvasElement);
+    const drama = within(canvas.getByTestId("genre-management-tmdb-1"));
+    const western = within(canvas.getByTestId("genre-management-tmdb-2"));
+    const page = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(drama.getByRole("button", { name: "Edit mappings for Drama" }));
+    const editMenu = within(await page.findByTestId("genre-management-tmdb-menu-1"));
+    await userEvent.click(editMenu.getByRole("menuitem", { name: "TV · Drama" }));
+    await expect(args.tmdb?.onRemove).toHaveBeenCalledWith(2);
+
+    await userEvent.click(western.getByRole("button", { name: "Add mapping for Western" }));
+    const addMenu = within(await page.findByTestId("genre-management-tmdb-menu-2"));
+    await expect(addMenu.getByRole("menuitem", { name: "Western 1" })).toBeEnabled();
+    await userEvent.click(addMenu.getByRole("menuitem", { name: "Western 1" }));
+    await expect(args.tmdb?.onAssign).toHaveBeenCalledWith(2, { id: 37, name: "Western", scope: "movie" });
   },
 };

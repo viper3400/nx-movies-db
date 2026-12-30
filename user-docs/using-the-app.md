@@ -98,6 +98,21 @@ The table shows how many movies use each genre. A genre can be deleted only
 when its movie count is zero; genres assigned to one or more movies cannot be
 deleted. This keeps existing collection assignments intact.
 
+### Map TMDB genres
+
+Each local genre can be linked to a TMDB genre separately for movies and TV
+series. In the genre table, use the mapping control in that genre's **TMDB**
+column, then choose a genre from the **Movies** or **TV** catalog. The mapping
+uses TMDB's genre ID, so it continues to work even if the displayed genre name
+differs from your local name. The count beside a TMDB genre shows how many local
+genres currently use that mapping. Use the control again to remove a mapping.
+
+When you import or refresh metadata from TMDB, configured mappings automatically
+select the corresponding local genres for the matching media type. TMDB genres
+without a mapping are left available for you to choose manually in the metadata
+review panel. That manual choice applies only to the current import or refresh;
+it does not create or change a mapping.
+
 The Administration menu item is shown only to administrators. Opening
 `/administration` directly does not grant access; non-admin users receive an
 access-denied message. The old `/users` route has been removed.

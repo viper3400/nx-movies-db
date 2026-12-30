@@ -1,8 +1,26 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "@serenity-js/playwright-test";
-import { Ensure, equals } from "@serenity-js/assertions";
-import { Duration, Wait } from "@serenity-js/core";
-import { By, Click, Navigate, PageElement, Text, isVisible } from "@serenity-js/web";
+import {
+  Ensure,
+  equals,
+  includes,
+  isPresent,
+  not,
+} from "@serenity-js/assertions";
+import { Actor, Duration, Wait } from "@serenity-js/core";
+import {
+  By,
+  Attribute,
+  Clear,
+  Click,
+  Enter,
+  Navigate,
+  PageElement,
+  PageElements,
+  Text,
+  isEnabled,
+  isVisible,
+} from "@serenity-js/web";
 
 const GenreSidebarItem = PageElement.located(
   By.css("[data-testid='administration-sidebar-item-genres']"),
@@ -11,6 +29,75 @@ const GenreSidebarItem = PageElement.located(
 const GenreManagementHeading = PageElement.located(
   By.css("main h1"),
 ).describedAs("genre management heading");
+
+const GenreManagement = {
+  addName: PageElement.located(
+    By.css("[data-testid='genre-management-add-input']"),
+  ).describedAs("new genre name"),
+  addGenre: PageElement.located(
+    By.css("[data-testid='genre-management-add-button']"),
+  ).describedAs("add genre"),
+  genreNames: PageElements.located(
+    By.css("[data-testid^='genre-management-row-']"),
+  ).describedAs("genre names"),
+  name: (id: number) =>
+    PageElement.located(
+      By.css(`[data-testid='genre-management-row-${id}']`),
+    ).describedAs(`genre ${id} name`),
+  movieCount: (id: number) =>
+    PageElement.located(
+      By.css(`tr:has([data-testid='genre-management-row-${id}']) td:nth-child(2)`),
+    ).describedAs(`movie count for genre ${id}`),
+  rename: (id: number) =>
+    PageElement.located(
+      By.css(`[data-testid='genre-management-rename-${id}']`),
+    ).describedAs(`rename genre ${id}`),
+  editName: (id: number) =>
+    PageElement.located(
+      By.css(`[data-testid='genre-management-edit-input-${id}']`),
+    ).describedAs(`edited name for genre ${id}`),
+  saveRename: (id: number) =>
+    PageElement.located(
+      By.css(`[data-testid='genre-management-save-${id}']`),
+    ).describedAs(`save genre ${id} name`),
+  delete: (id: number) =>
+    PageElement.located(
+      By.css(`[data-testid='genre-management-delete-${id}']`),
+    ).describedAs(`delete genre ${id}`),
+};
+
+const TmdbRefresh = {
+  open: PageElement.located(
+    By.css("[data-testid='tmdb-refresh-toggle']"),
+  ).describedAs("TMDB metadata refresh"),
+  mappedScienceFiction: PageElement.located(
+    By.css("[data-testid='tmdb-merge-genre-science-fiction']"),
+  ).describedAs("configured Science Fiction genre mapping"),
+  backToSearch: PageElement.located(
+    By.css("[data-testid='tmdb-review-back-to-search']"),
+  ).describedAs("return to TMDB search"),
+  manualGenrePicker: PageElement.located(
+    By.css("[data-testid='tmdb-merge-manual-genre-select']"),
+  ).describedAs("temporary genre picker"),
+  applySelectedMetadata: PageElement.located(
+    By.css("[data-testid='tmdb-merge-apply']"),
+  ).describedAs("apply selected TMDB metadata"),
+};
+
+const VideoEditor = {
+  tmdbReference: PageElement.located(
+    By.css("[data-testid='video-field-imdbID']"),
+  ).describedAs("stored TMDB reference"),
+  genres: PageElement.located(
+    By.css("[data-testid='video-field-genres']"),
+  ).describedAs("selected local genres"),
+  save: PageElement.located(
+    By.css("[data-testid='editable-form-save']"),
+  ).describedAs("save video"),
+  saveStatus: PageElement.located(
+    By.css("[data-testid='upsert-video-form-save-status']"),
+  ).describedAs("video save status"),
+};
 
 async function useAdminIdentity(page: Page) {
   await page.route("**/api/auth/session", async (route) => {
@@ -91,19 +178,179 @@ async function createMovieForGenre(page: Page, title: string, token: number, gen
   }
 }
 
-async function addGenreInUi(page: Page, name: string) {
-  await page.getByTestId("genre-management-add-input").fill(name);
-  await page.getByTestId("genre-management-add-button").click();
-  await expect(
-    page.locator("[data-testid^='genre-management-row-']").filter({ hasText: name }),
-  ).toBeVisible();
-}
-
-function rowForGenre(page: Page, id: number) {
-  return page.getByTestId(`genre-management-row-${id}`).locator("xpath=ancestor::tr");
+async function addGenreInUi(actor: Actor, name: string) {
+  await actor.attemptsTo(
+    Clear.theValueOf(GenreManagement.addName),
+    Enter.theValue(name).into(GenreManagement.addName),
+    Click.on(GenreManagement.addGenre),
+    Wait.upTo(Duration.ofSeconds(15)).until(
+      Text.ofAll(GenreManagement.genreNames),
+      includes(name),
+    ),
+  );
 }
 
 test.describe("Genre management", () => {
+  test("configured TMDB genre mapping is applied during metadata refresh", async ({
+    actorCalled,
+    page,
+  }) => {
+    const token = Date.now();
+    const genreName = `Mapped science fiction (seed ${token})`;
+    const movieTitle = `The Configured Genre Test (seed ${token})`;
+    const diskid = `R${String(Math.floor((token % 10_000) / 100)).padStart(2, "0")}F1D${String(
+      token % 100,
+    ).padStart(2, "0")}`;
+    const tmdbGenreId = (token % 900_000_000) + 1_000_000_000;
+    await useAdminIdentity(page);
+
+    const actor = actorCalled("Alex");
+    const createdGenre = await graphqlRequest(
+      page,
+      "mutation CreateGenreForTmdbMapping($name: String!) { createGenre(name: $name) { id name } }",
+      { name: genreName },
+    );
+    if (createdGenre.errors || !createdGenre.data?.createGenre) {
+      throw new Error(`Could not create genre for TMDB mapping: ${JSON.stringify(createdGenre.errors)}`);
+    }
+    const genre = createdGenre.data.createGenre as { id: number; name: string };
+
+    const assignedMapping = await graphqlRequest(
+      page,
+      `mutation AssignTmdbGenreForImport(
+        $providerKey: String!,
+        $label: String!,
+        $genreId: Int!
+      ) {
+        assignProviderGenre(
+          provider: "tmdb",
+          scope: "movie",
+          providerKey: $providerKey,
+          label: $label,
+          genreId: $genreId
+        ) { id }
+      }`,
+      { providerKey: String(tmdbGenreId), label: "Science Fiction", genreId: genre.id },
+    );
+    if (assignedMapping.errors || !assignedMapping.data?.assignProviderGenre) {
+      throw new Error(`Could not configure TMDB genre mapping: ${JSON.stringify(assignedMapping.errors)}`);
+    }
+
+    const createdMovie = await graphqlRequest(
+      page,
+      `mutation SeedTmdbGenreRefresh(
+        $title: String!,
+        $diskid: String!,
+        $imdbID: String!
+      ) {
+        upsertVideoData(
+          title: $title,
+          diskid: $diskid,
+          imdbID: $imdbID,
+          year: 2024,
+          istv: 0,
+          lastupdate: "2024-01-02T00:00:00.000Z",
+          mediatype: 14,
+          owner_id: 1,
+          genreIds: []
+        ) { id }
+      }`,
+      { title: movieTitle, diskid, imdbID: "tmdb:movie:603" },
+    );
+    if (createdMovie.errors || !createdMovie.data?.upsertVideoData) {
+      throw new Error(`Could not seed TMDB refresh movie: ${JSON.stringify(createdMovie.errors)}`);
+    }
+    const movie = createdMovie.data.upsertVideoData as { id: number };
+
+    await page.route("**/api/tmdb/**", async (route) => {
+      if (!route.request().url().endsWith("/api/tmdb/movie/603")) {
+        await route.continue();
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: 603,
+          mediaKind: "movie",
+          title: "Matrix",
+          originalTitle: "The Matrix",
+          overview: "A computer hacker learns about the true nature of reality.",
+          releaseDate: "1999-03-31",
+          runtime: 136,
+          voteAverage: 8.2,
+          posterUrl: null,
+          backdropUrl: null,
+          backdropCandidates: [],
+          imdbId: "tt0133093",
+          genres: ["Science Fiction"],
+          tmdbGenreIds: [tmdbGenreId],
+          productionCountries: [],
+          directors: [],
+          cast: [],
+          language: "en-US",
+        }),
+      });
+    });
+
+    await actor.attemptsTo(
+      Navigate.to(`/edit/${movie.id}`),
+      Wait.upTo(Duration.ofSeconds(15)).until(TmdbRefresh.open, isVisible()),
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        VideoEditor.tmdbReference,
+        isVisible(),
+      ),
+      Ensure.that(
+        Attribute.called("value").of(VideoEditor.tmdbReference),
+        equals("tmdb:movie:603"),
+      ),
+      Click.on(TmdbRefresh.open),
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        TmdbRefresh.backToSearch,
+        isVisible(),
+      ),
+    );
+    await actor.attemptsTo(
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        Text.of(TmdbRefresh.mappedScienceFiction),
+        equals(`Science Fiction -> ${genreName}`),
+      ),
+      Ensure.that(TmdbRefresh.mappedScienceFiction, not(isEnabled())),
+      Ensure.that(TmdbRefresh.manualGenrePicker, not(isPresent())),
+      Click.on(TmdbRefresh.applySelectedMetadata),
+      Ensure.that(Text.of(VideoEditor.genres), includes(genreName)),
+      Ensure.that(VideoEditor.save, isEnabled()),
+      Click.on(VideoEditor.save),
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        Text.of(VideoEditor.saveStatus),
+        equals("Alle Änderungen gespeichert"),
+      ),
+    );
+
+    const persistedMovie = await graphqlRequest(
+      page,
+      `query TmdbMappedGenreForVideo($id: Int!) {
+        videoData(id: $id) {
+          videodb_videogenre {
+            genre_id
+            genre { id name }
+          }
+        }
+      }`,
+      { id: movie.id },
+    );
+    if (persistedMovie.errors || !persistedMovie.data?.videoData) {
+      throw new Error(`Could not verify persisted TMDB genre: ${JSON.stringify(persistedMovie.errors)}`);
+    }
+    const persistedGenres = (persistedMovie.data.videoData as {
+      videodb_videogenre: Array<{ genre_id: number; genre: { id: number; name: string } }>;
+    }).videodb_videogenre;
+    expect(persistedGenres).toContainEqual({
+      genre_id: genre.id,
+      genre: { id: genre.id, name: genreName },
+    });
+  });
+
   test("admin can add and rename genres, see movie counts, and only delete unused genres", async ({
     actorCalled,
     page,
@@ -124,8 +371,8 @@ test.describe("Genre management", () => {
       Ensure.that(Text.of(GenreManagementHeading), equals("Genreverwaltung")),
     );
 
-    await addGenreInUi(page, assignedName);
-    await addGenreInUi(page, unusedName);
+    await addGenreInUi(actor, assignedName);
+    await addGenreInUi(actor, unusedName);
     const createdGenres = await getManagedGenres(page);
     const assignedGenre = createdGenres.find((genre) => genre.name === assignedName);
     const unusedGenre = createdGenres.find((genre) => genre.name === unusedName);
@@ -134,19 +381,27 @@ test.describe("Genre management", () => {
     if (!assignedGenre || !unusedGenre) throw new Error("Genre creation did not persist.");
 
     await createMovieForGenre(page, movieTitle, token, assignedGenre.id);
-    await page.reload();
-    await page.getByTestId("administration-sidebar-item-genres").click();
-
-    await expect(rowForGenre(page, assignedGenre.id).locator("td").nth(1)).toHaveText("1");
-    await expect(page.getByTestId(`genre-management-delete-${assignedGenre.id}`)).toBeDisabled();
-    await expect(rowForGenre(page, unusedGenre.id).locator("td").nth(1)).toHaveText("0");
-    await expect(page.getByTestId(`genre-management-delete-${unusedGenre.id}`)).toBeEnabled();
-
-    await page.getByTestId(`genre-management-rename-${assignedGenre.id}`).click();
-    await page.getByTestId(`genre-management-edit-input-${assignedGenre.id}`).fill(renamedName);
-    await page.getByTestId(`genre-management-save-${assignedGenre.id}`).click();
-    await expect(page.getByTestId(`genre-management-row-${assignedGenre.id}`)).toHaveText(
-      renamedName,
+    await actor.attemptsTo(
+      Navigate.reloadPage(),
+      Click.on(GenreSidebarItem),
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        Text.of(GenreManagement.movieCount(assignedGenre.id)),
+        equals("1"),
+      ),
+      Ensure.that(GenreManagement.delete(assignedGenre.id), not(isEnabled())),
+      Ensure.that(
+        Text.of(GenreManagement.movieCount(unusedGenre.id)),
+        equals("0"),
+      ),
+      Ensure.that(GenreManagement.delete(unusedGenre.id), isEnabled()),
+      Click.on(GenreManagement.rename(assignedGenre.id)),
+      Clear.theValueOf(GenreManagement.editName(assignedGenre.id)),
+      Enter.theValue(renamedName).into(GenreManagement.editName(assignedGenre.id)),
+      Click.on(GenreManagement.saveRename(assignedGenre.id)),
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        Text.of(GenreManagement.name(assignedGenre.id)),
+        equals(renamedName),
+      ),
     );
 
     const afterRename = await getManagedGenres(page);
@@ -166,8 +421,13 @@ test.describe("Genre management", () => {
     );
     expect((await getManagedGenres(page)).some((genre) => genre.id === assignedGenre.id)).toBe(true);
 
-    await page.getByTestId(`genre-management-delete-${unusedGenre.id}`).click();
-    await expect(page.getByTestId(`genre-management-row-${unusedGenre.id}`)).toHaveCount(0);
+    await actor.attemptsTo(
+      Click.on(GenreManagement.delete(unusedGenre.id)),
+      Wait.upTo(Duration.ofSeconds(15)).until(
+        GenreManagement.name(unusedGenre.id),
+        not(isPresent()),
+      ),
+    );
     expect((await getManagedGenres(page)).some((genre) => genre.id === unusedGenre.id)).toBe(false);
   });
 });

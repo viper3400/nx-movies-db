@@ -1,0 +1,10 @@
+.genre-management-table[data-provider-columns="both"] table {
+  display: grid;
+  grid-template-columns: minmax(12rem, max-content) max-content repeat(2, minmax(0, 1fr)) max-content;
+}
+
+.genre-management-table[data-provider-columns="both"] :is(thead, tbody, tr) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}

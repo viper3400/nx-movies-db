@@ -1,20 +1,28 @@
 import { getAllowedSession } from "../../../services/actions/getAllowedSession";
+import { signApiToken } from "../../../../lib/graphql-auth";
 
 type PlexMetadata = {
   ratingKey?: string;
   title?: string;
   year?: number;
   type?: string;
+  librarySectionID?: string | number;
+  sectionId?: string | number;
   summary?: string;
   thumb?: string;
   duration?: number;
   rating?: number | string;
   audienceRating?: number | string;
-  Genre?: Array<{ tag?: string }>;
+  Genre?: Array<{ tag?: string; id?: string | number; key?: string | number }>;
   Media?: Array<{ Part?: Array<{ file?: string }> }>;
   Part?: Array<{ file?: string }>;
   file?: string;
 };
+
+type PlexCatalogGenre = NonNullable<PlexMetadata["Genre"]>[number] & { title?: string };
+
+const genreCatalogCache = new Map<string, { expiresAt: number; genres: PlexCatalogGenre[] }>();
+const GENRE_CATALOG_TTL_MS = 5 * 60_000;
 
 export async function GET(request: Request) {
   const session = await getAllowedSession();
@@ -33,17 +41,68 @@ export async function GET(request: Request) {
   }
 
   try {
+    const plexHeaders = {
+      Accept: "application/json",
+      "X-Plex-Token": plexToken,
+      "X-Plex-Product": "Movies Collection",
+      "X-Plex-Client-Identifier": "nx-movies-db",
+    };
+    const libraryResponse = await fetch(new URL("/library/sections", `${plexUrl.replace(/\/+$/, "")}/`), {
+      headers: plexHeaders, cache: "no-store", signal: AbortSignal.timeout(10_000),
+    });
+    const libraryPayload = libraryResponse.ok ? await libraryResponse.json() : undefined;
+    const sections = libraryPayload?.MediaContainer?.Directory ?? [];
+    const sectionGenres = new Map<string, PlexCatalogGenre[]>();
+    await Promise.all(sections.map(async (section: { key?: string | number }) => {
+      if (section.key == null) return;
+      const sectionId = String(section.key);
+      const cachedCatalog = genreCatalogCache.get(sectionId);
+      if (cachedCatalog && cachedCatalog.expiresAt > Date.now()) {
+        sectionGenres.set(sectionId, cachedCatalog.genres);
+        return;
+      }
+      try {
+        const response = await fetch(new URL(`/library/sections/${encodeURIComponent(sectionId)}/genre`, `${plexUrl.replace(/\/+$/, "")}/`), {
+          headers: plexHeaders, cache: "no-store", signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) return;
+        const body = await response.json();
+        const genres = body?.MediaContainer?.Directory ?? [];
+        sectionGenres.set(sectionId, genres);
+        genreCatalogCache.set(sectionId, { genres, expiresAt: Date.now() + GENRE_CATALOG_TTL_MS });
+      } catch { /* A missing catalog leaves that section's genres unmapped. */ }
+    }));
+    let mappings: Array<{ scope: string; providerKey: string; genreId: number }> = [];
+    const localGenreNames = new Map<number, string>();
+    if (session.eMail && !suggestionsOnly) {
+      try {
+        const token = await signApiToken({ sub: String(session.ownerId), email: session.eMail, name: session.userName, expiresIn: "1m" });
+        const response = await fetch(process.env.GRAPHQL_URL!, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            query: `query PlexSearchGenres {
+              providerGenreMappings(provider: "plex") { scope providerKey genreId }
+              genres { id name }
+            }`,
+          }),
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const result = await response.json();
+          mappings = result?.data?.providerGenreMappings ?? [];
+          for (const { id, name } of result?.data?.genres ?? []) {
+            localGenreNames.set(id, name);
+          }
+        }
+      } catch { /* Search remains available when genre mapping lookup fails. */ }
+    }
     const payloads = await Promise.all([1, 2].map(async (type) => {
       const url = new URL("/search", `${plexUrl.replace(/\/+$/, "")}/`);
       url.searchParams.set("query", query);
       url.searchParams.set("type", String(type));
       const response = await fetch(url, {
-        headers: {
-          Accept: "application/json",
-          "X-Plex-Token": plexToken,
-          "X-Plex-Product": "Movies Collection",
-          "X-Plex-Client-Identifier": "nx-movies-db",
-        },
+        headers: plexHeaders,
         cache: "no-store",
         signal: AbortSignal.timeout(10_000),
       });
@@ -122,18 +181,44 @@ export async function GET(request: Request) {
     const results = completeMetadata
       .filter((item) => item.ratingKey && item.title)
       .slice(0, 50)
-      .map((item) => ({
-        id: String(item.ratingKey),
-        title: item.title as string,
-        year: typeof item.year === "number" ? item.year : undefined,
-        kind: item.type === "show" ? "TV" : item.type === "movie" ? "Movie" : "Plex",
-        plot: item.summary ?? "",
-        runtime: typeof item.duration === "number" ? Math.round(item.duration / 60_000) : undefined,
-        rating: item.audienceRating ?? item.rating,
-        genres: (item.Genre ?? []).map((genre) => genre.tag).filter((tag): tag is string => Boolean(tag)),
-        filePaths: getFilePaths(item),
-        hasPoster: Boolean(item.thumb),
-      }));
+      .map((item) => {
+        const section = String(item.librarySectionID ?? item.sectionId ?? "");
+        const catalog = sectionGenres.get(section) ?? [];
+        const genres = new Set<string>();
+        const genreIds = new Set<number>();
+        for (const genre of item.Genre ?? []) {
+          const itemKey = genre.id ?? genre.key;
+          const label = genre.tag?.trim().toLocaleLowerCase();
+          const entries = itemKey != null
+            ? catalog.filter((entry) => String(entry.id ?? "") === String(itemKey) || String(entry.key ?? "") === String(itemKey))
+            : catalog.filter((entry) => label && (entry.tag ?? entry.title)?.trim().toLocaleLowerCase() === label);
+          const entry = entries.length === 1 ? entries[0] : undefined;
+          const key = entry?.id ?? entry?.key ?? itemKey;
+          const localNames: string[] = [];
+          for (const mapping of mappings) {
+            if (key == null || mapping.scope !== section || mapping.providerKey !== String(key)) continue;
+            genreIds.add(mapping.genreId);
+            const name = localGenreNames.get(mapping.genreId);
+            if (name) localNames.push(name);
+          }
+          for (const name of localNames.length ? localNames : genre.tag ? [genre.tag] : []) {
+            genres.add(name);
+          }
+        }
+        return {
+          id: String(item.ratingKey),
+          title: item.title as string,
+          year: typeof item.year === "number" ? item.year : undefined,
+          kind: item.type === "show" ? "TV" : item.type === "movie" ? "Movie" : "Plex",
+          plot: item.summary ?? "",
+          runtime: typeof item.duration === "number" ? Math.round(item.duration / 60_000) : undefined,
+          rating: item.audienceRating ?? item.rating,
+          genres: [...genres],
+          genreIds: [...genreIds],
+          filePaths: getFilePaths(item),
+          hasPoster: Boolean(item.thumb),
+        };
+      });
 
     return Response.json({ results, configured: true }, { headers: { "Cache-Control": "no-store" } });
   } catch {

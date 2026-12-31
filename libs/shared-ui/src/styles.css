@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import "@heroui/styles";
+@import "./genre-management-table-layout.css";
 
 @custom-variant dark (&:is(.dark *));
 

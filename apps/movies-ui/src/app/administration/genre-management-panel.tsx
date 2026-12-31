@@ -16,6 +16,11 @@ import {
   type ProviderGenreMapping,
   type TmdbGenre,
   type ManagedGenre,
+  getPlexGenres,
+  getPlexGenreMappings,
+  assignPlexGenreMapping,
+  unassignPlexGenreMapping,
+  type PlexGenre,
 } from "../services/actions/genreManagement";
 
 export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
@@ -29,9 +34,16 @@ export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
   const [mappingsStatus, setMappingsStatus] = useState<"loading" | "error" | "ready">("loading");
   const [catalogs, setCatalogs] = useState<Partial<Record<TmdbGenre["scope"], GenreManagementCatalog>>>({});
   const loadingScopes = useRef(new Set<TmdbGenre["scope"]>());
+  const [plexGenres, setPlexGenres] = useState<PlexGenre[]>([]);
+  const [plexMappings, setPlexMappings] = useState<ProviderGenreMapping[]>([]);
+  const [plexStatus, setPlexStatus] = useState<"loading" | "error" | "ready">("loading");
+  const [plexMappingsStatus, setPlexMappingsStatus] = useState<"loading" | "error" | "ready">("loading");
+  const loadingPlexCatalog = useRef(false);
 
   useEffect(() => {
     void refreshMappings();
+    void refreshPlexMappings();
+    void loadPlexGenres();
   }, []);
 
   async function refreshMappings() {
@@ -44,6 +56,56 @@ export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
     } catch {
       setMappingsStatus("error");
     }
+  }
+
+  async function refreshPlexMappings() {
+    setPlexMappingsStatus("loading");
+    try {
+      const result = await getPlexGenreMappings();
+      if (!result.ok) throw new Error(result.error);
+      setPlexMappings(result.data);
+      setPlexMappingsStatus("ready");
+    } catch {
+      setPlexMappingsStatus("error");
+    }
+  }
+
+  async function loadPlexGenres() {
+    if (plexStatus === "ready" || loadingPlexCatalog.current) return;
+    loadingPlexCatalog.current = true;
+    setPlexStatus("loading");
+    try {
+      const catalog = await getPlexGenres();
+      if (!catalog.ok) throw new Error(catalog.error);
+      setPlexGenres(catalog.data);
+      setPlexStatus("ready");
+    } catch {
+      setPlexStatus("error");
+    } finally {
+      loadingPlexCatalog.current = false;
+    }
+  }
+
+  async function mapPlexGenre(genreId: number, genre: PlexGenre) {
+    setPending(true);
+    try {
+      const result = await assignPlexGenreMapping(genre.scope, genre.id, genre.name, genreId);
+      if (!result.ok) throw new Error(result.error);
+      setPlexMappings((current) => [...current, result.data]);
+    } catch (error) {
+      showAppToast({ title: t("genre_management.error_title"), description: error instanceof Error ? error.message : String(error), severity: "danger" });
+    } finally { setPending(false); }
+  }
+
+  async function unmapPlexGenre(mappingId: number) {
+    setPending(true);
+    try {
+      const result = await unassignPlexGenreMapping(mappingId);
+      if (!result.ok) throw new Error(result.error);
+      setPlexMappings((current) => current.filter((mapping) => mapping.id !== mappingId));
+    } catch (error) {
+      showAppToast({ title: t("genre_management.error_title"), description: error instanceof Error ? error.message : String(error), severity: "danger" });
+    } finally { setPending(false); }
   }
 
   async function loadCatalog(scope: TmdbGenre["scope"]) {
@@ -189,6 +251,18 @@ export function GenreManagementPanel({ genres }: { genres: ManagedGenre[] }) {
         onCancelRename={() => setEditingId(null)}
         onDelete={deleteGenre}
         providerMappings={mappings}
+        plexMappings={plexMappings}
+        plex={{
+          genres: plexGenres,
+          status: plexStatus,
+          mappingsStatus: plexMappingsStatus,
+          onOpen: () => {
+            if (plexMappingsStatus === "error") void refreshPlexMappings();
+            void loadPlexGenres();
+          },
+          onAssign: mapPlexGenre,
+          onRemove: unmapPlexGenre,
+        }}
         tmdb={{
           catalogs,
           mappingsStatus,

@@ -65,6 +65,7 @@ export type PlexSearchResult = {
   runtime?: number;
   rating?: number | string;
   genres: string[];
+  genreIds?: number[];
   filePaths: string[];
   hasPoster: boolean;
 };

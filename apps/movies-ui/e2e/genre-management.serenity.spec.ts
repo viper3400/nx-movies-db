@@ -2,21 +2,24 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "@serenity-js/playwright-test";
 import {
   Ensure,
+  contain,
   equals,
   includes,
   isPresent,
   not,
 } from "@serenity-js/assertions";
-import { Actor, Duration, Wait } from "@serenity-js/core";
+import { Actor, Duration, Task, Wait } from "@serenity-js/core";
 import {
   By,
   Attribute,
   Clear,
   Click,
   Enter,
+  Key,
   Navigate,
   PageElement,
   PageElements,
+  Press,
   Text,
   isEnabled,
   isVisible,
@@ -99,6 +102,57 @@ const VideoEditor = {
   ).describedAs("video save status"),
 };
 
+const CollectionSearch = {
+  ready: PageElement.located(By.css("[data-user-preferences-loaded='true']")).describedAs("saved search preferences"),
+  field: PageElement.located(By.css("[data-testid='MovieSearchField']")).describedAs("movie search"),
+  result: (title: string) => PageElements.located(By.css("[data-testid^='movie-card-plex-']"))
+    .where(Text, includes(title)).first().describedAs(`the Plex result for "${title}"`),
+};
+
+const PlexMappings = {
+  forGenre: (localGenre: string) => PageElement.located(By.css("[data-testid^='genre-management-plex-']"))
+    .of(PageElements.located(By.css("tbody tr")).where(Text, includes(localGenre)).first())
+    .describedAs(`Plex mappings for "${localGenre}"`),
+  choice: (label: string) => PageElements.located(By.css("[data-testid^='genre-management-plex-menu-'] [role='menuitem']"))
+    .where(Text, includes(label)).first().describedAs(`the Plex menu option "${label}"`),
+};
+
+const EditPlexMappingsFor = (localGenre: string) =>
+  Click.on(PageElement.located(By.css("button")).of(PlexMappings.forGenre(localGenre)));
+
+const OpensGenreManagement = () => Task.where("#actor opens genre management",
+  Navigate.to("/administration"),
+  Wait.until(GenreSidebarItem, isVisible()),
+  Click.on(GenreSidebarItem),
+  Wait.until(GenreManagementHeading, isVisible()),
+);
+
+const MapsPlexGenre = (plexGenre: string, localGenre: string) =>
+  Task.where(`#actor maps Plex genre "${plexGenre}" to "${localGenre}"`,
+    EditPlexMappingsFor(localGenre),
+    Wait.until(PlexMappings.choice(plexGenre), isEnabled()),
+    Click.on(PlexMappings.choice(plexGenre)),
+    Wait.until(Text.of(PlexMappings.forGenre(localGenre)), includes(plexGenre)),
+  );
+
+const RemovesPlexGenreMapping = (plexGenre: string, localGenre: string) =>
+  Task.where(`#actor removes the Plex genre mapping from "${localGenre}"`,
+    OpensGenreManagement(),
+    EditPlexMappingsFor(localGenre),
+    Wait.until(PlexMappings.choice(`Filme · ${plexGenre}`), isEnabled()),
+    Click.on(PlexMappings.choice(`Filme · ${plexGenre}`)),
+    Wait.until(Text.of(PlexMappings.forGenre(localGenre)), not(includes(plexGenre))),
+  );
+
+const SearchesTheCollection = (title: string) => Task.where(`#actor searches the collection for "${title}"`,
+  Navigate.to("/"),
+  Wait.until(CollectionSearch.ready, isVisible()),
+  Clear.theValueOf(CollectionSearch.field),
+  Enter.theValue(title).into(CollectionSearch.field),
+  Press.the(Key.Enter).in(CollectionSearch.field),
+  Wait.upTo(Duration.ofSeconds(15)).until(CollectionSearch.result(title), isVisible()),
+);
+
 async function useAdminIdentity(page: Page) {
   await page.route("**/api/auth/session", async (route) => {
     await route.fulfill({
@@ -178,19 +232,68 @@ async function createMovieForGenre(page: Page, title: string, token: number, gen
   }
 }
 
-async function addGenreInUi(actor: Actor, name: string) {
-  await actor.attemptsTo(
+const AddsCollectionGenre = (name: string) =>
+  Task.where(`#actor adds the collection genre "${name}"`,
     Clear.theValueOf(GenreManagement.addName),
     Enter.theValue(name).into(GenreManagement.addName),
     Click.on(GenreManagement.addGenre),
     Wait.upTo(Duration.ofSeconds(15)).until(
       Text.ofAll(GenreManagement.genreNames),
-      includes(name),
+      contain(name),
     ),
   );
-}
+
+const plexTest = test.extend<{ collectionAdministrator: Actor }>({
+  collectionAdministrator: async ({ page, actorCalled }, use) => {
+    await useAdminIdentity(page);
+    const preferences = await graphqlRequest(
+      page,
+      "mutation SavePlexGenreSearchPreferences($userName: String!, $filters: String!) { saveUserSearchPreferences(userName: $userName, filters: $filters) }",
+      {
+        userName: "Daniel",
+        filters: JSON.stringify({
+          filters: {
+            deleteMode: "INCLUDE_DELETED",
+            tvSeriesMode: "INCLUDE_TVSERIES",
+            filterForFavorites: false,
+            filterForWatchAgain: false,
+            filterForMediaTypes: [],
+            filterForGenres: [],
+            includePlex: true,
+            randomExcludeDeleted: true,
+            stackTvSeasons: false,
+          },
+          autocompleteEnabled: false,
+        }),
+      },
+    );
+    if (preferences.errors) throw new Error(`Could not enable Plex search: ${JSON.stringify(preferences.errors)}`);
+    await use(actorCalled("Alex"));
+  },
+});
 
 test.describe("Genre management", () => {
+  plexTest("shows the mapped local genre on a Plex-only search card", async ({ collectionAdministrator }) => {
+    const token = Date.now();
+    const title = `A Comedy in the Collection (seed ${token})`;
+    const localGenre = `Collection Comedy (seed ${token})`;
+    const plexGenre = "Komödie";
+    const resultGenre = Text.of(CollectionSearch.result(title));
+
+    await collectionAdministrator.attemptsTo(
+      OpensGenreManagement(),
+      AddsCollectionGenre(localGenre),
+      MapsPlexGenre(plexGenre, localGenre),
+      SearchesTheCollection(title),
+      Ensure.that(resultGenre, includes(localGenre)),
+      Ensure.that(resultGenre, not(includes(plexGenre))),
+      RemovesPlexGenreMapping(plexGenre, localGenre),
+      SearchesTheCollection(title),
+      Ensure.that(resultGenre, includes(plexGenre)),
+      Ensure.that(resultGenre, not(includes(localGenre))),
+    );
+  });
+
   test("configured TMDB genre mapping is applied during metadata refresh", async ({
     actorCalled,
     page,
@@ -371,8 +474,7 @@ test.describe("Genre management", () => {
       Ensure.that(Text.of(GenreManagementHeading), equals("Genreverwaltung")),
     );
 
-    await addGenreInUi(actor, assignedName);
-    await addGenreInUi(actor, unusedName);
+    await actor.attemptsTo(AddsCollectionGenre(assignedName), AddsCollectionGenre(unusedName));
     const createdGenres = await getManagedGenres(page);
     const assignedGenre = createdGenres.find((genre) => genre.name === assignedName);
     const unusedGenre = createdGenres.find((genre) => genre.name === unusedName);

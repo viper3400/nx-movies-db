@@ -13,7 +13,7 @@ The cover image URL is stored in `videodb_videodata.imgurl`. Historically this v
 
 When a cover is downloaded into local storage, the file is named with the movie ID, for example `530.jpg`. The localized `imgurl` value may then point to the local relative path, for example `./530.jpg`, while the original remote URL is preserved in `videodb_videodata.custom3`.
 
-The current UI serves local cover images through `/api/cover-image/[id]`. That route reads files from `COVER_IMAGE_PATH` and resolves movie ID `530` to `530.jpg`, falling back to `not_found.jpg` when the file is missing.
+The current UI serves local cover images through `/api/cover-image/[id]`. That route reads files from `COVER_IMAGE_PATH` and resolves movie ID `530` to `530.jpg`. When a cover is missing, it serves the bundled `apps/movies-ui/public/not_found.jpg` through the API route rather than looking for a fallback in `COVER_IMAGE_PATH`.
 
 ## Poster Images
 

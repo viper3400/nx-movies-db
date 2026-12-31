@@ -4,6 +4,7 @@ import path from "path";
 import { getAllowedSession } from "../../../services/actions/getAllowedSession";
 
 const coverImagePath = process.env.COVER_IMAGE_PATH || process.cwd();
+const fallbackImagePath = path.join(process.cwd(), "public", "not_found.jpg");
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/cover-image/[id]">) {
   const session = await getAllowedSession();
@@ -20,12 +21,8 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/cover-image
   try {
     // Check if the image file exists
     await fs.promises.access(imagePath, fs.constants.F_OK);
-
-  } catch (error) {
-
-    console.error("image not found fallback");
-    //https://www.dummyimage.com/
-    imagePath = path.join(coverImagePath, "not_found.jpg");
+  } catch {
+    imagePath = fallbackImagePath;
   }
 
   // Create a manual Web Stream from the file

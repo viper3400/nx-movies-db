@@ -57,7 +57,12 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
   } = useMovieSearch({ session, availableMediaTypes, availableGenres, plexAvailable: plexConfigured });
 
   const { t } = useTranslation();
-  const unmatchedPlexResults = plexResults.filter(
+  const genreFilteredPlexResults = filters.filterForGenres.length
+    ? plexResults.filter((plexMovie) =>
+      (plexMovie.genreIds ?? []).some((genreId) => filters.filterForGenres.includes(String(genreId))),
+    )
+    : plexResults;
+  const unmatchedPlexResults = genreFilteredPlexResults.filter(
     (plexMovie) => !searchResult?.some((movie) =>
       hasObviousPlexMatch(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
     ),

@@ -12,6 +12,7 @@ export interface ProviderGenreMapping {
   id: number; provider: string; scope: string; providerKey: string; label: string; genreId: number;
 }
 export interface TmdbGenre { id: number; name: string; scope: "movie" | "tv"; }
+export interface PlexGenre { id: string; name: string; scope: string; sectionTitle?: string; sectionType?: string; }
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 type GraphqlResponse<T> = { data?: T; errors?: Array<{ message?: string }> };
@@ -101,6 +102,70 @@ export async function assignTmdbGenreMapping(scope: string, providerKey: string,
   return result.ok ? { ok: true as const, data: result.data.assignProviderGenre } : result;
 }
 export async function unassignTmdbGenreMapping(id: number) {
+  const result = await adminGraphqlRequest<{ removeProviderGenreMapping: number }>(REMOVE_MAPPING, { id });
+  return result.ok ? { ok: true as const, data: result.data.removeProviderGenreMapping } : result;
+}
+
+export async function getPlexGenres(): Promise<ActionResult<PlexGenre[]>> {
+  const session = await getAllowedSession();
+  if (!session?.eMail || session.permissions !== 15) return { ok: false, error: "Administrator access is required." };
+  const plexUrl = process.env.PLEX_URL?.trim();
+  const plexToken = process.env.PLEX_TOKEN?.trim();
+  if (!plexUrl || !plexToken) return { ok: false, error: "Plex is not configured." };
+  try {
+    const headers = { Accept: "application/json", "X-Plex-Token": plexToken };
+    const response = await fetch(new URL("/library/sections", `${plexUrl.replace(/\/+$/, "")}/`), { headers, cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load Plex library sections.");
+    const body = await response.json() as {
+      MediaContainer?: {
+        Directory?: Array<{
+          key?: string | number;
+          title?: string;
+          name?: string;
+          type?: string;
+        }>;
+      };
+    };
+    const sections = body.MediaContainer?.Directory ?? [];
+    const catalogs = await Promise.all(sections.map(async (section) => {
+      if (section.key == null) return [];
+      const catalogResponse = await fetch(new URL(`/library/sections/${encodeURIComponent(String(section.key))}/genre`, `${plexUrl.replace(/\/+$/, "")}/`), { headers, cache: "no-store" });
+      if (!catalogResponse.ok) return [];
+      const catalog = await catalogResponse.json() as { MediaContainer?: { Directory?: Array<{ id?: string | number; key?: string | number; tag?: string; title?: string }> } };
+      return (catalog.MediaContainer?.Directory ?? []).flatMap((genre) => {
+        const id = genre.id ?? genre.key;
+        const name = genre.tag ?? genre.title;
+        const sectionTitle = section.title
+          ?? section.name
+          ?? (section.type === "movie" ? "Film" : section.type === "show" ? "Serien" : undefined);
+        return id == null || !name ? [] : [{
+          id: String(id),
+          name,
+          scope: String(section.key),
+          sectionTitle,
+          sectionType: section.type,
+        }];
+      });
+    }));
+    return { ok: true, data: catalogs.flat().sort((a, b) => a.scope.localeCompare(b.scope) || a.name.localeCompare(b.name)) };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Could not load Plex genres." };
+  }
+}
+
+export async function getPlexGenreMappings() {
+  const result = await adminGraphqlRequest<{ providerGenreMappings: ProviderGenreMapping[] }>(
+    "query PlexProviderGenreMappings { providerGenreMappings(provider: \"plex\") { id provider scope providerKey label genreId } }",
+  );
+  return result.ok ? { ok: true as const, data: result.data.providerGenreMappings } : result;
+}
+export async function assignPlexGenreMapping(scope: string, providerKey: string, label: string, genreId: number) {
+  const result = await adminGraphqlRequest<{ assignProviderGenre: ProviderGenreMapping }>(ASSIGN_MAPPING, {
+    provider: "plex", scope, providerKey, label, genreId,
+  });
+  return result.ok ? { ok: true as const, data: result.data.assignProviderGenre } : result;
+}
+export async function unassignPlexGenreMapping(id: number) {
   const result = await adminGraphqlRequest<{ removeProviderGenreMapping: number }>(REMOVE_MAPPING, { id });
   return result.ok ? { ok: true as const, data: result.data.removeProviderGenreMapping } : result;
 }

@@ -95,3 +95,61 @@ export const WithTmdbMappings: Story = {
     await expect(args.tmdb?.onAssign).toHaveBeenCalledWith(2, { id: 37, name: "Western", scope: "movie" });
   },
 };
+
+export const EqualProviderColumns: Story = {
+  args: {
+    genres: [
+      { id: 1, name: "Drama", movieCount: 1234567 },
+      { id: 2, name: "Western", movieCount: 4 },
+    ],
+    tmdb: {
+      mappingsStatus: "ready",
+      catalogs: {
+        movie: { status: "ready", genres: [] },
+        tv: { status: "ready", genres: [] },
+      },
+      onOpen: fn(),
+      onAssign: fn(),
+      onRemove: fn(),
+    },
+    plex: {
+      status: "ready",
+      mappingsStatus: "ready",
+      genres: [],
+      onOpen: fn(),
+      onAssign: fn(),
+      onRemove: fn(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await i18n.changeLanguage("de");
+    try {
+      const canvas = within(canvasElement);
+      const table = within(canvas.getByTestId("genre-management-table"));
+      const countHeader = table.getByRole("columnheader", { name: "Filme" });
+      const tmdbHeader = table.getByRole("columnheader", { name: "TMDB-Zuordnungen" }).getBoundingClientRect();
+      const plexHeader = table.getByRole("columnheader", { name: "Plex-Zuordnungen" }).getBoundingClientRect();
+      await expect(Math.abs(tmdbHeader.width - plexHeader.width)).toBeLessThan(1);
+
+      const countCells = ["Drama", "Western"].map((name, index) =>
+        within(table.getByRole("row", { name })).getByRole("gridcell", { name: index === 0 ? "1234567" : "4" }),
+      );
+      for (const cell of [countHeader, ...countCells]) {
+        const range = cell.ownerDocument.createRange();
+        range.selectNodeContents(cell);
+        await expect(range.getClientRects().length).toBe(1);
+        await expect(range.getBoundingClientRect().right).toBeLessThan(cell.getBoundingClientRect().right);
+        await expect(Math.abs(cell.getBoundingClientRect().width - countHeader.getBoundingClientRect().width)).toBeLessThan(1);
+      }
+
+      for (const id of [1, 2]) {
+        const tmdbCell = canvas.getByTestId(`genre-management-tmdb-${id}`).closest("td")!.getBoundingClientRect();
+        const plexCell = canvas.getByTestId(`genre-management-plex-${id}`).closest("td")!.getBoundingClientRect();
+        await expect(Math.abs(tmdbCell.left - tmdbHeader.left)).toBeLessThan(1);
+        await expect(Math.abs(plexCell.left - plexHeader.left)).toBeLessThan(1);
+      }
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  },
+};

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import "@heroui/styles";
+@import "../../../../libs/shared-ui/src/genre-management-table-layout.css";
 
 /* scan your app */
 @source "../../src/components/**/*.{js,ts,jsx,tsx,mdx}";

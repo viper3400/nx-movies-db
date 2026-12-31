@@ -6,6 +6,10 @@ export default defineConfig<SerenityFixtures, SerenityWorkerFixtures>({
   timeout: 60_000,
   workers: 1,
   retries: process.env.CI ? 2 : 0,
+  webServer: {
+    command: "node e2e/plex-fixture.mjs",
+    url: "http://127.0.0.1:7300/library/sections",
+  },
   use: {
     baseURL: process.env.E2E_BASE_URL || "http://localhost:3000",
     trace: "retain-on-failure",

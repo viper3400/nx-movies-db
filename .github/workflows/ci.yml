@@ -305,7 +305,7 @@ jobs:
           GITHUB_SECRET: dummy
           GOOGLE_CLIENT_ID: dummy
           GOOGLE_CLIENT_SECRET: dummy
-          PLEX_URL: http://plex-e2e.invalid
+          PLEX_URL: http://127.0.0.1:7300
           PLEX_TOKEN: e2e-token
           # Optional: allowed users list format "email,name,id;..."
           ALLOWED_USERS: "tester@example.com,Tester,2"

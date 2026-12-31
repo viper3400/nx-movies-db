@@ -1,8 +1,7 @@
 "use client";
 
-import { Button, Chip, Dropdown, Header, Separator, Table } from "@heroui/react";
-import { PencilIcon } from "../icons";
-import { GenreMappingListItem } from "./genre-mapping-list-item";
+import { Button, Table } from "@heroui/react";
+import { GenreMappingDropdown, type GenreManagementProviderMapping } from "./genre-mapping-dropdown";
 import { useTranslation } from "react-i18next";
 
 export interface GenreManagementRow {
@@ -11,12 +10,7 @@ export interface GenreManagementRow {
   movieCount: number;
 }
 
-export interface GenreManagementProviderMapping {
-  id: number;
-  scope: string;
-  providerKey: string;
-  label: string;
-}
+export type { GenreManagementProviderMapping } from "./genre-mapping-dropdown";
 
 export const tmdbGenreScopes = ["movie", "tv"] as const;
 type TmdbScope = (typeof tmdbGenreScopes)[number];
@@ -25,6 +19,14 @@ export interface GenreManagementProviderGenre {
   id: number;
   name: string;
   scope: TmdbScope;
+}
+
+export interface GenreManagementPlexGenre {
+  id: string;
+  name: string;
+  scope: string;
+  sectionTitle?: string;
+  sectionType?: string;
 }
 
 export type GenreManagementCatalog =
@@ -43,6 +45,15 @@ export interface GenreManagementTableProps {
   onCancelRename: () => void;
   onDelete: (genre: GenreManagementRow) => void;
   providerMappings?: Array<GenreManagementProviderMapping & { genreId: number }>;
+  plexMappings?: Array<GenreManagementProviderMapping & { genreId: number }>;
+  plex?: {
+    genres: GenreManagementPlexGenre[];
+    status: "loading" | "error" | "ready";
+    mappingsStatus: "loading" | "error" | "ready";
+    onOpen: () => void;
+    onAssign: (genreId: number, providerGenre: GenreManagementPlexGenre) => void;
+    onRemove: (mappingId: number) => void;
+  };
   tmdb?: {
     catalogs: Partial<Record<TmdbScope, GenreManagementCatalog>>;
     mappingsStatus: "loading" | "error" | "ready";
@@ -52,95 +63,12 @@ export interface GenreManagementTableProps {
   };
 }
 
-function TmdbMappingCell({ genre, mappings, tmdb, isPending, mappingCounts }: {
-  genre: GenreManagementRow;
-  mappings: GenreManagementProviderMapping[];
-  tmdb: NonNullable<GenreManagementTableProps["tmdb"]>;
-  isPending: boolean;
-  mappingCounts: Record<string, number>;
-}) {
-  const { t } = useTranslation();
-  const action = mappings.length ? t("genre_management.edit_mapping") : t("genre_management.add_mapping");
-
-  return (
-    <div className="flex min-w-44 flex-wrap items-center gap-1.5" data-testid={`genre-management-tmdb-${genre.id}`}>
-      {mappings.map((mapping) => (
-        <Chip key={mapping.id} size="sm" variant="soft" color={mapping.scope === "tv" ? "accent" : "default"}>
-          <span className="me-1 opacity-75">{t(`genre_management.tmdb_scope_${mapping.scope}`)} ·</span>
-          {mapping.label}
-        </Chip>
-      ))}
-      <Dropdown onOpenChange={(open) => { if (open) tmdb.onOpen(); }}>
-        <Button
-          size="sm"
-          variant="ghost"
-          isIconOnly
-          isDisabled={isPending}
-          aria-label={t("genre_management.mapping_for", { action, genre: genre.name })}
-          {...({ title: action } as { title: string })}
-        >
-          <PencilIcon size={16} />
-        </Button>
-        <Dropdown.Popover placement="bottom start" className="min-w-56">
-          <Dropdown.Menu
-            className="max-h-80 overflow-y-auto"
-            data-testid={`genre-management-tmdb-menu-${genre.id}`}
-          >
-            {tmdb.mappingsStatus !== "ready" ? (
-              <Dropdown.Item id="mappings-status" isDisabled>
-                {t(`genre_management.mappings_${tmdb.mappingsStatus}`)}
-              </Dropdown.Item>
-            ) : (
-              <>
-                {mappings.length > 0 && (
-                  <>
-                    <Dropdown.Section>
-                      <Header>{t("genre_management.remove_mapping")}</Header>
-                      {mappings.map((mapping) => (
-                        <Dropdown.Item key={mapping.id} id={`remove:${mapping.id}`} variant="danger" onAction={() => tmdb.onRemove(mapping.id)}>
-                          {t(`genre_management.tmdb_scope_${mapping.scope}`)} · {mapping.label}
-                        </Dropdown.Item>
-                      ))}
-                    </Dropdown.Section>
-                    <Separator />
-                  </>
-                )}
-                {tmdbGenreScopes.map((scope) => {
-                  const catalog = tmdb.catalogs[scope];
-                  const status = catalog?.status ?? "loading";
-                  const genres = catalog?.status === "ready" ? catalog.genres : [];
-                  return (
-                    <Dropdown.Section key={scope}>
-                      <Header>{t(`genre_management.tmdb_catalog_${scope}`)}</Header>
-                      {genres.length ? genres.map((item) => {
-                        const identity = `${scope}:${item.id}`;
-                        const count = mappingCounts[identity] ?? 0;
-                        const mappedToThisGenre = mappings.some((mapping) => mapping.scope === scope && mapping.providerKey === String(item.id));
-                        return (
-                          <Dropdown.Item
-                            key={item.id}
-                            id={identity}
-                            isDisabled={mappedToThisGenre}
-                            onAction={() => tmdb.onAssign(genre.id, item)}
-                          >
-                            <GenreMappingListItem label={item.name} mappingCount={count} />
-                          </Dropdown.Item>
-                        );
-                      }) : (
-                        <Dropdown.Item id={`${scope}:status`} isDisabled>
-                          {t(`genre_management.catalog_${status === "ready" ? "empty" : status}`)}
-                        </Dropdown.Item>
-                      )}
-                    </Dropdown.Section>
-                  );
-                })}
-              </>
-            )}
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
-    </div>
-  );
+function countMappings(mappings: GenreManagementProviderMapping[]) {
+  return mappings.reduce<Record<string, number>>((counts, mapping) => {
+    const key = `${mapping.scope}:${mapping.providerKey}`;
+    counts[key] = (counts[key] ?? 0) + 1;
+    return counts;
+  }, {});
 }
 
 export function GenreManagementTable({
@@ -154,17 +82,56 @@ export function GenreManagementTable({
   onCancelRename,
   onDelete,
   providerMappings = [],
+  plexMappings = [],
+  plex,
   tmdb,
 }: GenreManagementTableProps) {
   const { t } = useTranslation();
-  const mappingCounts = providerMappings.reduce<Record<string, number>>((counts, mapping) => {
-    const key = `${mapping.scope}:${mapping.providerKey}`;
-    counts[key] = (counts[key] ?? 0) + 1;
-    return counts;
-  }, {});
+  const tmdbCounts = countMappings(providerMappings);
+  const plexCounts = countMappings(plexMappings);
+  const tmdbSections = tmdbGenreScopes.map((scope) => {
+    const catalog = tmdb?.catalogs[scope];
+    return {
+      scope,
+      heading: t(`genre_management.tmdb_catalog_${scope}`),
+      label: t(`genre_management.tmdb_scope_${scope}`),
+      color: scope === "tv" ? "accent" as const : "default" as const,
+      status: catalog?.status ?? "loading" as const,
+      genres: catalog?.status === "ready" ? catalog.genres : undefined,
+    };
+  });
+  const plexSections = new Map<string, {
+    scope: string;
+    label: string;
+    heading: string;
+    color: "accent" | "default";
+    status: "ready";
+    genres: GenreManagementPlexGenre[];
+  }>();
+  for (const item of plex?.genres ?? []) {
+    const section = plexSections.get(item.scope);
+    if (section) {
+      section.genres.push(item);
+    } else {
+      const label = item.sectionTitle || t("genre_management.plex_section", { id: item.scope });
+      plexSections.set(item.scope, {
+        scope: item.scope,
+        label,
+        heading: label,
+        color: item.sectionType === "show" ? "accent" : "default",
+        status: "ready",
+        genres: [item],
+      });
+    }
+  }
+  const plexCatalogs = [...plexSections.values()];
 
   return (
-    <div className="w-full overflow-x-auto" data-testid="genre-management-table">
+    <div
+      className="genre-management-table w-full overflow-x-auto"
+      data-testid="genre-management-table"
+      data-provider-columns={tmdb && plex ? "both" : undefined}
+    >
       <Table className="w-full">
         <Table.ScrollContainer>
           <Table.Content
@@ -172,17 +139,18 @@ export function GenreManagementTable({
             className="w-full min-w-[560px]"
           >
             <Table.Header>
-              <Table.Column isRowHeader>{t("genre_management.name")}</Table.Column>
-              <Table.Column className="text-center">
+              <Table.Column className="text-center" isRowHeader>{t("genre_management.name")}</Table.Column>
+              <Table.Column className="text-center whitespace-nowrap">
                 {t("genre_management.movie_count")}
               </Table.Column>
               {tmdb && <Table.Column>{t("genre_management.tmdb")}</Table.Column>}
+              {plex && <Table.Column>{t("genre_management.plex")}</Table.Column>}
               <Table.Column>{t("genre_management.actions")}</Table.Column>
             </Table.Header>
             <Table.Body>
               {genres.map((genre) => (
                 <Table.Row key={genre.id} id={genre.id}>
-                  <Table.Cell>
+                  <Table.Cell className="content-center text-center align-middle">
                     {editingGenreId === genre.id ? (
                       <form
                         className="flex gap-2"
@@ -224,15 +192,41 @@ export function GenreManagementTable({
                       <span data-testid={`genre-management-row-${genre.id}`}>{genre.name}</span>
                     )}
                   </Table.Cell>
-                  <Table.Cell className="text-center tabular-nums">{genre.movieCount}</Table.Cell>
+                  <Table.Cell className="content-center text-center align-middle whitespace-nowrap tabular-nums">
+                    {genre.movieCount}
+                  </Table.Cell>
                   {tmdb && (
-                    <Table.Cell>
-                      <TmdbMappingCell
-                        genre={genre}
+                    <Table.Cell className="min-w-0 align-top [overflow-wrap:anywhere]">
+                      <GenreMappingDropdown
+                        testId={`genre-management-tmdb-${genre.id}`}
+                        menuTestId={`genre-management-tmdb-menu-${genre.id}`}
+                        genreName={genre.name}
                         mappings={providerMappings.filter((mapping) => mapping.genreId === genre.id)}
-                        tmdb={tmdb}
                         isPending={isPending}
-                        mappingCounts={mappingCounts}
+                        sections={tmdbSections}
+                        mappingCounts={tmdbCounts}
+                        mappingsStatus={tmdb.mappingsStatus}
+                        onOpen={tmdb.onOpen}
+                        onAssign={(item) => tmdb.onAssign(genre.id, item)}
+                        onRemove={tmdb.onRemove}
+                      />
+                    </Table.Cell>
+                  )}
+                  {plex && (
+                    <Table.Cell className="min-w-0 align-top [overflow-wrap:anywhere]">
+                      <GenreMappingDropdown
+                        testId={`genre-management-plex-${genre.id}`}
+                        menuTestId={`genre-management-plex-menu-${genre.id}`}
+                        genreName={genre.name}
+                        mappings={plexMappings.filter((mapping) => mapping.genreId === genre.id)}
+                        isPending={isPending}
+                        sections={plexCatalogs}
+                        mappingCounts={plexCounts}
+                        mappingsStatus={plex.mappingsStatus}
+                        catalogStatus={plex.status}
+                        onOpen={plex.onOpen}
+                        onAssign={(item) => plex.onAssign(genre.id, item)}
+                        onRemove={plex.onRemove}
                       />
                     </Table.Cell>
                   )}
@@ -252,7 +246,7 @@ export function GenreManagementTable({
                           data-testid={`genre-management-delete-${genre.id}`}
                           size="sm"
                           variant="danger-soft"
-                          isDisabled={isPending || genre.movieCount > 0 || providerMappings.some((mapping) => mapping.genreId === genre.id)}
+                          isDisabled={isPending || genre.movieCount > 0 || [...providerMappings, ...plexMappings].some((mapping) => mapping.genreId === genre.id)}
                           onPress={() => onDelete(genre)}
                         >
                           {t("common.delete")}

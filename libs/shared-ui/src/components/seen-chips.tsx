@@ -36,7 +36,7 @@ export const SeenChips: React.FC<{
       {
         loading && <Chip
           data-testid="loading_chip"
-          className={"mr-4 mb-4 animate-pulse"}
+          className={"mr-4 mb-4 min-h-7 animate-pulse"}
           color="default"
           variant="secondary">
           {t("common.loading")}
@@ -45,7 +45,7 @@ export const SeenChips: React.FC<{
       {!loading && notSeen &&
         <Chip
           data-testid="not_seen_chip"
-          className={"mr-4 mb-4"}
+          className={"mr-4 mb-4 min-h-7"}
           variant="soft"
           color="accent">
           {t("movie_card.not_seen")}
@@ -56,7 +56,7 @@ export const SeenChips: React.FC<{
         <div className="flex shrink-0 items-start">
           <Chip
             data-testid="times_seen_chip"
-            className={"mr-4 mb-4"}
+            className={"mr-4 mb-4 min-h-7"}
             variant="secondary"
             color="accent">
             {seenDates.length} {t("movie_card.times_seen")}
@@ -66,7 +66,7 @@ export const SeenChips: React.FC<{
             data-testid="seen_date_duration_chip"
             color="accent"
             variant="primary"
-            className="mr-4 mb-4">
+            className="mr-4 mb-4 min-h-7">
             {durationString(parsedDates)}
           </Chip>
         </div>

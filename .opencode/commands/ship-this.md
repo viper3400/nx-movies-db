@@ -13,4 +13,5 @@ Follow this workflow:
 5. Stage only the confirmed changes for this delivery. Review the staged diff, then create one concise, conventional commit whose message accurately describes the changes.
 6. Push the new branch to `origin` with upstream tracking.
 7. Open a pull request against the repository's default branch using `gh pr create`. Write a concise title and a body with a summary and the checks actually run. Use `$ARGUMENTS` as additional delivery context and honor any requested PR title or description.
-8. Report the branch, commit, PR URL, and verification results. If any step fails, stop there and report what remains; do not claim the work shipped.
+8. If this delivery is associated with a GitHub issue, briefly check whether the change makes the issue complete or whether the issue should be rejected as invalid/out of scope. Close the issue only if that check supports closure, and include a concise explanation when closing it. If the change only partially addresses the issue or the outcome is unclear, leave it open and report why.
+9. Report the branch, commit, PR URL, issue status (if applicable), and verification results. If any step fails, stop there and report what remains; do not claim the work shipped.

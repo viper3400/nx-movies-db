@@ -73,7 +73,7 @@ describe("useMovieSearch", () => {
           runtime: 110,
           rating: 8.1,
           genres: ["Drama"],
-          filePaths: ["/media/Movies/Plex Movie/Plex Movie.mkv"],
+          matchedDatabaseMovie: undefined,
           hasPoster: true,
         }],
       }),
@@ -96,7 +96,7 @@ describe("useMovieSearch", () => {
       await result.current.handleSearchSubmit({ preventDefault: jest.fn() } as any);
     });
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/plex/search?q=Plex%20Movie", { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/plex/search?q=Plex+Movie&deleteMode="), { cache: "no-store" });
     expect(result.current.plexResults).toEqual([
       {
         id: "plex-7",
@@ -107,7 +107,7 @@ describe("useMovieSearch", () => {
         runtime: 110,
         rating: 8.1,
         genres: ["Drama"],
-        filePaths: ["/media/Movies/Plex Movie/Plex Movie.mkv"],
+        matchedDatabaseMovie: undefined,
         hasPoster: true,
       },
     ]);
@@ -231,7 +231,7 @@ describe("useMovieSearch", () => {
           kind: "Movie",
           plot: "",
           genres: [],
-          filePaths: ["/different/location/Club Las Piranjas.mkv"],
+          matchedDatabaseMovie: { id: "db-1", nameOnly: true },
           hasPoster: false,
         }, {
           id: "plex-2",
@@ -240,7 +240,7 @@ describe("useMovieSearch", () => {
           kind: "Movie",
           plot: "",
           genres: [],
-          filePaths: ["/Movies/Alien/Alien.mkv"],
+          matchedDatabaseMovie: undefined,
           hasPoster: false,
         }],
       }),
@@ -264,7 +264,7 @@ describe("useMovieSearch", () => {
 
     expect(getMovieSuggestionsMock).toHaveBeenCalledWith(expect.objectContaining({ query: "club" }));
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/plex/search?q=club&suggestions=true",
+      expect.stringContaining("/api/plex/search?q=club&deleteMode="),
       { cache: "no-store" },
     );
     expect(result.current.suggestions).toHaveLength(2);

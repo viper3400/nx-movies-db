@@ -3,6 +3,7 @@
 import { gql, type TypedDocumentNode } from "@apollo/client";
 import type { Movie } from "../../../interfaces/movie";
 import { getClient } from "../../../lib/apollocient";
+import { resolvePlexMatches } from "../../../lib/plex-matching.server";
 
 // Result and variables typing
 type GetMoviesByIdResult = {
@@ -25,6 +26,8 @@ const getMovieById: TypedDocumentNode<
     videos(ids: $ids, queryPlot: true, deleteMode: $deleteMode) {
       videos {
         title
+        filename
+        imdbID
         diskid
         genres
         subtitle
@@ -46,5 +49,8 @@ export async function getMoviesById(id: string, deleteMode: string) {
     variables: { ids: [id], deleteMode },
   });
 
-  return data?.videos;
+  if (!data?.videos) return data?.videos;
+  const videos = data.videos.videos;
+  const matches = await resolvePlexMatches(videos);
+  return { ...data.videos, videos: videos.map((video, index) => ({ ...video, plexMatch: matches[index] })) };
 }

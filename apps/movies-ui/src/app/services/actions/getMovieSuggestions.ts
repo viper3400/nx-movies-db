@@ -12,8 +12,6 @@ export type MovieSuggestion = {
   diskid: string | null;
   filename?: string | null;
   istv?: boolean;
-  kind?: string;
-  filePaths?: string[];
   source?: string;
   sourceNameOnly?: boolean;
 };

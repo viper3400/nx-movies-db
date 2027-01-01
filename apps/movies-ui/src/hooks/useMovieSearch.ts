@@ -4,7 +4,6 @@ import { Movie, moviesSearchInitialFilters } from "../interfaces";
 import { DeleteMode, MovieSearchFilters } from "@nx-movies-db/shared-ui";
 import { PressEvent } from "@heroui/react";
 import { downloadMoviesCsv, moviesToCsv } from "../lib/movies-csv";
-import { hasSameMovieFolder, hasSameMovieTitle, hasSameTmdbId } from "../lib/plex-matching";
 
 interface UseMovieSearchProps {
   session: { userName: string };
@@ -66,9 +65,19 @@ export type PlexSearchResult = {
   rating?: number | string;
   genres: string[];
   genreIds?: number[];
-  filePaths: string[];
+  matchedDatabaseMovie?: { id: string; nameOnly: boolean };
   hasPoster: boolean;
-  tmdbId?: string;
+};
+
+const plexSearchUrl = (query: string, filters: MovieSearchFilters, mediaTypes: string[]) => {
+  const params = new URLSearchParams({ q: query });
+  params.set("deleteMode", filters.deleteMode);
+  params.set("tvSeriesMode", filters.tvSeriesMode);
+  if (filters.filterForFavorites) params.set("favorites", "true");
+  if (filters.filterForWatchAgain) params.set("watchAgain", "true");
+  mediaTypes.forEach((type) => params.append("mediaType", type));
+  filters.filterForGenres.forEach((genreId) => params.append("genreId", genreId));
+  return `/api/plex/search?${params.toString()}`;
 };
 
 export const mergeRecentRandomMovieIds = (currentIds: string[], newIds: string[], limit = RECENT_RANDOM_HISTORY_LIMIT) =>
@@ -259,7 +268,7 @@ export function useMovieSearch({
       };
       const databaseSuggestions = getMovieSuggestions(suggestionArgs).catch(() => []);
       const plexSuggestions = plexAvailable && filters.includePlex
-        ? fetch(`/api/plex/search?q=${encodeURIComponent(query)}&suggestions=true`, { cache: "no-store" })
+        ? fetch(`${plexSearchUrl(query, filters, suggestionArgs.mediaType)}&suggestions=true`, { cache: "no-store" })
           .then(async (response) => {
             if (!response.ok) return [];
             const data = await response.json();
@@ -268,9 +277,7 @@ export function useMovieSearch({
               title: result.title,
               subtitle: null,
               diskid: null,
-              kind: result.kind,
-              filePaths: result.filePaths,
-              tmdbId: result.tmdbId,
+              matchedDatabaseMovie: result.matchedDatabaseMovie,
               source: "plex" as const,
             }));
           })
@@ -278,25 +285,14 @@ export function useMovieSearch({
         : Promise.resolve([]);
 
       void Promise.all([databaseSuggestions, plexSuggestions]).then(([database, plex]) => {
-        const mergedDatabaseSuggestions = database.map((suggestion) => {
-          const match = plex.find((plexSuggestion) =>
-            hasSameMovieFolder(suggestion, plexSuggestion) ||
-            hasSameTmdbId(suggestion, plexSuggestion) ||
-            hasSameMovieTitle(suggestion, plexSuggestion),
-          );
-          if (!match) return suggestion;
-          return {
-            ...suggestion,
-            source: "plex",
-            sourceNameOnly: !hasSameMovieFolder(suggestion, match) && !hasSameTmdbId(suggestion, match),
-          };
-        });
+        const matchedDatabase = new Map(plex
+          .filter((result) => result.matchedDatabaseMovie)
+          .map((result) => [result.matchedDatabaseMovie!.id, result.matchedDatabaseMovie!.nameOnly]));
+        const mergedDatabaseSuggestions = database.map((suggestion) => matchedDatabase.has(suggestion.id)
+          ? { ...suggestion, source: "plex", sourceNameOnly: matchedDatabase.get(suggestion.id) }
+          : suggestion);
         const unmatchedPlexSuggestions = plex
-          .filter((plexSuggestion) => !database.some((suggestion) =>
-            hasSameTmdbId(suggestion, plexSuggestion) ||
-            hasSameMovieFolder(suggestion, plexSuggestion) ||
-            hasSameMovieTitle(suggestion, plexSuggestion),
-          ))
+          .filter((plexSuggestion) => !plexSuggestion.matchedDatabaseMovie)
           .map((suggestion) => ({ ...suggestion, sourceNameOnly: false }));
         const sortedSuggestions = [...mergedDatabaseSuggestions, ...unmatchedPlexSuggestions].sort((left, right) => {
           const rankDifference = getSuggestionRank(left, query) - getSuggestionRank(right, query);
@@ -381,6 +377,7 @@ export function useMovieSearch({
           batchSize,
           offset,
           exportFilters.filterForGenres.map(Number),
+          false,
         );
         const page = data?.videos?.videos ?? [];
         totalCount = data?.videos?.requestMeta?.totalCount ?? 0;
@@ -391,11 +388,7 @@ export function useMovieSearch({
 
       const unmatchedPlexMovies = exportFilters.includePlex
         ? plexResults
-          .filter((plexMovie) => !exportedMovies.some((movie) =>
-            hasSameMovieFolder(movie, plexMovie) ||
-            hasSameTmdbId(movie, plexMovie) ||
-            hasSameMovieTitle(movie, plexMovie),
-          ))
+          .filter((plexMovie) => !plexMovie.matchedDatabaseMovie)
           .map((plexMovie) => ({
             title: plexMovie.title,
             subtitle: "",
@@ -471,28 +464,9 @@ export function useMovieSearch({
         filters.filterForGenres.map(Number)
       );
 
-      if (page === 0) {
-        setPlexResults([]);
-        setPlexSearchFailed(false);
-        setPlexConfigured(undefined);
-        if (plexAvailable && filters.includePlex && query.trim()) {
-          try {
-            const response = await fetch(`/api/plex/search?q=${encodeURIComponent(query.trim())}`, { cache: "no-store" });
-            if (!response.ok) throw new Error("Plex search request failed.");
-            const plexData = await response.json();
-            setPlexResults(plexData.results ?? []);
-            setPlexConfigured(Boolean(plexData.configured));
-          } catch {
-            setPlexResults([]);
-            setPlexSearchFailed(true);
-          }
-        }
-      }
-
       const list = data?.videos?.videos ?? [];
       const total = data?.videos?.requestMeta?.totalCount ?? 0;
       setTotalMoviesCount(total);
-
       if (page === 0) {
         setSearchResult(list);
         setCurrentPage(0);
@@ -511,6 +485,25 @@ export function useMovieSearch({
         setCurrentPage(page);
         setNextPage((page + 1) * 10 < total ? page + 1 : page);
       }
+
+      if (page === 0) {
+        setPlexResults([]);
+        setPlexSearchFailed(false);
+        setPlexConfigured(undefined);
+        if (plexAvailable && filters.includePlex && query.trim()) {
+          try {
+            const response = await fetch(plexSearchUrl(query.trim(), filters, getNameFromId(filters.filterForMediaTypes, availableMediaTypes)), { cache: "no-store" });
+            if (!response.ok) throw new Error("Plex search request failed.");
+            const plexData = await response.json();
+            setPlexResults(plexData.results ?? []);
+            setPlexConfigured(Boolean(plexData.configured));
+          } catch {
+            setPlexResults([]);
+            setPlexSearchFailed(true);
+          }
+        }
+      }
+
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getMoviesById } from "../app/services/actions/getMoviesById";
+import { getPlexMatchesWhenReady } from "../app/services/actions/getMovies";
 import { MovieCard } from "@nx-movies-db/shared-ui";
 import { Movie } from "../interfaces";
 import { Input, Label, TextField } from "@heroui/react";
@@ -27,18 +28,40 @@ export const DetailsComponent = ({ id, userName }: DetailsComponentProperties) =
   const inputVariant = "secondary";
 
   useEffect(() => {
+    let active = true;
     const fetchMovie = async () => {
       try {
+        if (id.startsWith("plex-")) {
+          const response = await fetch(`/api/plex/item/${encodeURIComponent(id.slice(5))}`, { cache: "no-store" });
+          if (!response.ok) throw new Error("Could not load Plex item.");
+          const item = await response.json();
+          if (active) setMovie({
+            id: `plex-${item.id}`, title: item.title, subtitle: "", plot: item.plot, runtime: item.runtime,
+            rating: item.rating == null ? undefined : String(item.rating), genres: item.genres, mediaType: "Plex",
+            ownerid: 0, istv: item.istv,
+          } as Movie);
+          return;
+        }
         const fetchedMovie = await getMoviesById(id, "INCLUDE_DELETED");
-        setMovie(fetchedMovie?.videos[0]);
+        const databaseMovie = fetchedMovie?.videos[0];
+        if (!active) return;
+        setMovie(databaseMovie);
+        if (databaseMovie) {
+          void getPlexMatchesWhenReady([databaseMovie]).then(([plexMatch]) => {
+            if (active && plexMatch.matched) {
+              setMovie((current) => current ? { ...current, plexMatch } as Movie : current);
+            }
+          }).catch(() => undefined);
+        }
       } catch (err: any) {
-        setError(err);
+        if (active) setError(err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchMovie();
+    return () => { active = false; };
   }, [id]);
 
   if (loading) {
@@ -54,14 +77,17 @@ export const DetailsComponent = ({ id, userName }: DetailsComponentProperties) =
         <div className="flex h-full min-h-0 flex-col">
           <MovieCard
             movie={movie}
-            imageUrl={imageBaseUrl + "/" + id}
-            bodyBackgroundImageUrl={posterImageBaseUrl ? `${posterImageBaseUrl}/${id}` : undefined}
-            editUrl={`${appBasePath ?? ""}/edit/${id}`}
-            loadSeenDatesForMovie={loadSeenDatesForMovie}
-            loadUserFlagsForMovie={loadUserFlagsForMovie}
-            updateFlagsForMovie={updateUserFlagsForMovie}
-            setUserSeenDateForMovie={setUserSeenDateForMovie}
-            deleteUserSeenDateForMovie={deleteUserSeenDateForMovie}
+            sourceBadge={(movie as Movie & { plexMatch?: { matched: boolean } }).plexMatch?.matched ? "PLEX" : undefined}
+            imageUrl={id.startsWith("plex-") ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(id.slice(5))}` : imageBaseUrl + "/" + id}
+            bodyBackgroundImageUrl={id.startsWith("plex-") ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(id.slice(5))}` : posterImageBaseUrl ? `${posterImageBaseUrl}/${id}` : undefined}
+            editUrl={id.startsWith("plex-") ? undefined : `${appBasePath ?? ""}/edit/${id}`}
+            showUserFlags={!id.startsWith("plex-")}
+            showMarkAsSeenButtons={!id.startsWith("plex-")}
+            loadSeenDatesForMovie={id.startsWith("plex-") ? async () => [] : loadSeenDatesForMovie}
+            loadUserFlagsForMovie={id.startsWith("plex-") ? async (movieId) => ({ movieId, isFavorite: false, isWatchAgain: false }) : loadUserFlagsForMovie}
+            updateFlagsForMovie={id.startsWith("plex-") ? async () => undefined : updateUserFlagsForMovie}
+            setUserSeenDateForMovie={id.startsWith("plex-") ? async () => undefined : setUserSeenDateForMovie}
+            deleteUserSeenDateForMovie={id.startsWith("plex-") ? async () => undefined : deleteUserSeenDateForMovie}
             stretchToFill
             langResources={{
               seenTodayLabel: t("movie_card.seen_today"),

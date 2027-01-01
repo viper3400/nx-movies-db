@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSeenVideos } from "../app/services/actions";
+import { getPlexMatchesWhenReady } from "../app/services/actions/getMovies";
 import { SeenEntry } from "../interfaces";
 import { DateRange, DateRangeDrawerComponent, MovieCard, ResultsStatusIndicator } from "@nx-movies-db/shared-ui";
 import { parseDate } from "@internationalized/date";
@@ -39,7 +40,7 @@ export const SeenMoviesComponent = ({ userName }: SeenMoviesComponentProperties)
       (range.endDate ? range.endDate.toDate("UTC").toISOString().slice(0, 10) + "T00:00:00Z" : "2099-01-01T00:00:00Z"),
       10,
       page * 10
-    ) as SeenVideosQueryResult;
+    ) as unknown as SeenVideosQueryResult;
     // Ignore late responses
     if (reqId !== inFlightRequestId.current) {
       setLoading(false);
@@ -60,6 +61,15 @@ export const SeenMoviesComponent = ({ userName }: SeenMoviesComponentProperties)
     setNextPage(more ? page + 1 : undefined);
 
     setLoading(false);
+    const loadedEntries = queryResult.seenVideos.SeenEntries;
+    void getPlexMatchesWhenReady(loadedEntries.map((entry) => entry.video)).then((matches) => {
+      if (reqId !== inFlightRequestId.current) return;
+      const matchesByMovieId = new Map(loadedEntries.map((entry, index) => [entry.movieId, matches[index]]));
+      setSeenMovies((current) => current?.map((entry) => {
+        const plexMatch = matchesByMovieId.get(entry.movieId);
+        return plexMatch?.matched ? { ...entry, video: { ...entry.video, plexMatch } } : entry;
+      }));
+    }).catch(() => undefined);
   };
 
 
@@ -139,6 +149,7 @@ export const SeenMoviesComponent = ({ userName }: SeenMoviesComponentProperties)
                   >
                     <MovieCard
                       movie={entry.video}
+                      sourceBadge={(entry.video as SeenEntry["video"] & { plexMatch?: { matched: boolean } }).plexMatch?.matched ? "PLEX" : undefined}
                       showMarkAsSeenButtons={false}
                       showDetailsButton
                       detailsUrl={detailsUrl}

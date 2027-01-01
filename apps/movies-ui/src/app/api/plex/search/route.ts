@@ -1,5 +1,6 @@
 import { getAllowedSession } from "../../../services/actions/getAllowedSession";
 import { signApiToken } from "../../../../lib/graphql-auth";
+import { getPlexDatabaseMatches } from "../../../services/actions/getMovies";
 
 type PlexMetadata = {
   ratingKey?: string;
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
 
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   const suggestionsOnly = new URL(request.url).searchParams.get("suggestions") === "true";
+  const params = new URL(request.url).searchParams;
   if (!query || query.length > 200) {
     return Response.json({ results: [], configured: Boolean(process.env.PLEX_URL && process.env.PLEX_TOKEN) });
   }
@@ -143,28 +145,38 @@ export async function GET(request: Request) {
     const fetchFullMetadata = async (item: PlexMetadata): Promise<PlexMetadata> => {
       if (getFilePaths(item).length || !item.ratingKey) return item;
       try {
-        const detailsPath = item.type === "show"
-          ? `/library/metadata/${encodeURIComponent(item.ratingKey)}/allLeaves`
-          : `/library/metadata/${encodeURIComponent(item.ratingKey)}`;
-        const detailsUrl = new URL(
-          detailsPath,
-          `${plexUrl.replace(/\/+$/, "")}/`,
-        );
-        detailsUrl.searchParams.set("includeMedia", "1");
-        detailsUrl.searchParams.set("includeGuids", "1");
-        const detailsResponse = await fetch(detailsUrl, {
-          headers: {
-            Accept: "application/json",
-            "X-Plex-Token": plexToken,
-            "X-Plex-Product": "Movies Collection",
-            "X-Plex-Client-Identifier": "nx-movies-db",
-          },
-          cache: "no-store",
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!detailsResponse.ok) return item;
-        const details = await detailsResponse.json();
-        const detailItems: PlexMetadata[] = details?.MediaContainer?.Metadata ?? [];
+        const detailItems: PlexMetadata[] = [];
+        let start = 0;
+        let total = 0;
+        do {
+          const detailsPath = item.type === "show"
+            ? `/library/metadata/${encodeURIComponent(item.ratingKey)}/allLeaves`
+            : `/library/metadata/${encodeURIComponent(item.ratingKey)}`;
+          const detailsUrl = new URL(detailsPath, `${plexUrl.replace(/\/+$/, "")}/`);
+          detailsUrl.searchParams.set("includeMedia", "1");
+          detailsUrl.searchParams.set("includeGuids", "1");
+          if (item.type === "show") {
+            detailsUrl.searchParams.set("X-Plex-Container-Start", String(start));
+            detailsUrl.searchParams.set("X-Plex-Container-Size", "500");
+          }
+          const detailsResponse = await fetch(detailsUrl, {
+            headers: {
+              Accept: "application/json",
+              "X-Plex-Token": plexToken,
+              "X-Plex-Product": "Movies Collection",
+              "X-Plex-Client-Identifier": "nx-movies-db",
+            },
+            cache: "no-store",
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (!detailsResponse.ok) return item;
+          const container = (await detailsResponse.json())?.MediaContainer;
+          const page: PlexMetadata[] = container?.Metadata ?? [];
+          detailItems.push(...page);
+          total = Number(container?.totalSize ?? page.length);
+          start += page.length;
+          if (item.type !== "show" || !page.length) break;
+        } while (start < total);
         const fullItem = detailItems[0];
         const detailFilePaths = detailItems.flatMap(getFilePaths);
         if (item.type === "show" && detailFilePaths.length) {
@@ -181,6 +193,21 @@ export async function GET(request: Request) {
     };
 
     const completeMetadata = await Promise.all(uniqueMetadata.map(fetchFullMetadata));
+    const matchedDatabaseMovies = await getPlexDatabaseMatches(
+      query,
+      params.get("deleteMode") ?? "INCLUDE_DELETED",
+      params.get("tvSeriesMode") ?? "INCLUDE_TVSERIES",
+      params.get("favorites") === "true",
+      params.get("watchAgain") === "true",
+      params.getAll("mediaType"),
+      session.userName,
+      params.getAll("genreId").map(Number).filter(Number.isFinite),
+      completeMetadata.map((item) => ({
+        plexId: String(item.ratingKey),
+        item,
+        paths: getFilePaths(item),
+      })),
+    );
     const getTmdbId = (item: PlexMetadata) => item.Guid
       ?.map((guid) => guid.id?.match(/(?:tmdb|themoviedb):\/\/(\d+)(?:[?/#]|$)/i)?.[1])
       .find((id): id is string => Boolean(id));
@@ -222,7 +249,7 @@ export async function GET(request: Request) {
           rating: item.audienceRating ?? item.rating,
           genres: [...genres],
           genreIds: [...genreIds],
-          filePaths: getFilePaths(item),
+          matchedDatabaseMovie: matchedDatabaseMovies.get(String(item.ratingKey)),
           hasPoster: Boolean(item.thumb),
         };
       });

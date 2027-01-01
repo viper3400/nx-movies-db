@@ -90,6 +90,7 @@ describe("useMovieSearch export", () => {
       100,
       0,
       [4],
+      false,
     ]);
     expect(exportCalls[1]).toEqual([
       "Matrix",
@@ -104,6 +105,7 @@ describe("useMovieSearch export", () => {
       100,
       100,
       [4],
+      false,
     ]);
     expect(downloadMoviesCsv).toHaveBeenCalledTimes(1);
     const csv = (downloadMoviesCsv as jest.Mock).mock.calls[0][0] as string;
@@ -133,7 +135,7 @@ describe("useMovieSearch export", () => {
             kind: "Movie",
             plot: "",
             genres: [],
-            filePaths: [],
+            matchedDatabaseMovie: { id: "1", nameOnly: false },
             hasPoster: false,
           },
           {
@@ -142,7 +144,7 @@ describe("useMovieSearch export", () => {
             kind: "Movie",
             plot: "",
             genres: [],
-            filePaths: [],
+            matchedDatabaseMovie: undefined,
             hasPoster: false,
           },
         ],

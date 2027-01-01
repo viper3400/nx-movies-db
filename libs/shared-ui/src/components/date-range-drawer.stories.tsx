@@ -30,8 +30,15 @@ export const Default: Story = {
     if (!dialog) {
       throw new Error("Drawer dialog not found");
     }
+    const activeDialog = dialog;
 
-    const dialogButtons = within(dialog).getAllByRole("button");
+    const yearPickerTriggers = within(activeDialog).getAllByRole("button", { name: /20\d{2}/ });
+    await userEvent.click(yearPickerTriggers[0]);
+    await waitFor(() => {
+      expect(within(activeDialog).getAllByRole("button", { name: "2010" })[0]).toBeVisible();
+    });
+
+    const dialogButtons = within(activeDialog).getAllByRole("button");
     const applyButton = dialogButtons[dialogButtons.length - 1];
 
     await userEvent.click(applyButton);

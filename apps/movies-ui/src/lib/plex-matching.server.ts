@@ -273,7 +273,13 @@ export async function resolvePlexMatchesWhenReady(candidates: PlexDatabaseCandid
   const key = `${base}|${token}`;
   const cachedIndex = getCachedOrRefreshIndex();
   if (cachedIndex) return candidates.map((candidate) => lookup(cachedIndex, candidate) ?? ({ matched: false, nameOnly: false }));
-  const refresh = pending.get(key);
+  let refresh = pending.get(key);
+  if (!refresh) {
+    // A failed startup warmup is throttled for background refreshes, but an
+    // explicit match request should be allowed to retry immediately.
+    retryAfter.delete(key);
+    refresh = startRefresh(key, base, token);
+  }
   if (!refresh) return candidates.map(() => ({ matched: false, nameOnly: false }));
 
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;

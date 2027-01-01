@@ -2,12 +2,30 @@ type PlexMatchCandidate = {
   title: string | null;
   filename?: string | null;
   istv?: boolean;
+  imdbID?: string | null;
 };
 
 type PlexPathCandidate = {
   title: string;
   filePaths?: string[];
   kind?: string;
+  tmdbId?: string | null;
+};
+
+const getTmdbReference = (value: string | null | undefined) => {
+  const match = value?.trim().match(/^tmdb:(movie|tv):(\d+)$/i);
+  return match ? { kind: match[1].toLowerCase(), id: match[2] } : undefined;
+};
+
+export const hasSameTmdbId = (movie: PlexMatchCandidate, plexMovie: PlexPathCandidate) => {
+  const databaseReference = getTmdbReference(movie.imdbID);
+  const plexId = plexMovie.tmdbId?.trim().match(/^\d+$/)?.[0];
+  if (!databaseReference || !plexId || databaseReference.id !== plexId) return false;
+  return plexMovie.kind === "TV"
+    ? databaseReference.kind === "tv" && movie.istv === true
+    : plexMovie.kind === "Movie"
+      ? databaseReference.kind === "movie" && movie.istv !== true
+      : databaseReference.kind === (movie.istv ? "tv" : "movie");
 };
 
 const normalizeMovieTitle = (title: string) =>

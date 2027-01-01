@@ -5,7 +5,7 @@ import { MovieCard, MovieCardDeck, ResultsStatusIndicator, SearchForm } from "@n
 import { MoviesDbSession } from "../interfaces";
 import PageEndObserver from "./page-end-observer";
 import { groupTvSeasons } from "./group-tv-seasons";
-import { hasObviousPlexMatch, hasSameMovieTitle } from "../lib/plex-matching";
+import { hasObviousPlexMatch, hasSameMovieTitle, hasSameTmdbId } from "../lib/plex-matching";
 import { useTranslation } from "react-i18next";
 import {
   useAppBasePath,
@@ -64,7 +64,9 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
     : plexResults;
   const unmatchedPlexResults = genreFilteredPlexResults.filter(
     (plexMovie) => !searchResult?.some((movie) =>
-      hasObviousPlexMatch(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+      hasObviousPlexMatch(movie, plexMovie) ||
+      hasSameTmdbId(movie, plexMovie) ||
+      hasSameMovieTitle(movie, plexMovie),
     ),
   );
   const collectionItems = searchResult ? groupTvSeasons(searchResult, filters.stackTvSeasons) : [];
@@ -152,12 +154,16 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                   posterImageBaseUrl={posterImageBaseUrl}
                   getSourceBadge={(movie) =>
                     plexResults.some((plexMovie) =>
-                      hasObviousPlexMatch(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+                      hasObviousPlexMatch(movie, plexMovie) ||
+                      hasSameTmdbId(movie, plexMovie) ||
+                      hasSameMovieTitle(movie, plexMovie),
                     ) ? "PLEX" : undefined
                   }
                   getPlexNameMatch={(movie) =>
                     plexResults.some((plexMovie) => hasSameMovieTitle(movie, plexMovie)) &&
-                    !plexResults.some((plexMovie) => hasObviousPlexMatch(movie, plexMovie))
+                    !plexResults.some((plexMovie) =>
+                      hasObviousPlexMatch(movie, plexMovie) || hasSameTmdbId(movie, plexMovie),
+                    )
                   }
                   getDetailsUrl={(movie) => typeof appBasePath === "string" ? `${appBasePath}/details/${movie.id}` : undefined}
                   loadSeenDatesForMovie={loadSeenDatesForMovie}

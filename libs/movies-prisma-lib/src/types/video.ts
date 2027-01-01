@@ -1,5 +1,6 @@
 export type Video = {
   id: number;
+  imdbID?: string | null;
   subtitle?: string | null;
   title?: string | null;
   diskid?: string | null;

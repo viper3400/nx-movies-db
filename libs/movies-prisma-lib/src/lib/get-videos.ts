@@ -130,6 +130,7 @@ export const getVideos = async (args: VideoQueryArgs, query: any) => {
     where: where,
     select: {
       id: true,
+      imdbID: true,
       subtitle: true,
       title: true,
       diskid: true,
@@ -221,6 +222,7 @@ export const getVideoSuggestions = async (
     where,
     select: {
       id: true,
+      imdbID: true,
       title: true,
       subtitle: true,
       diskid: true,

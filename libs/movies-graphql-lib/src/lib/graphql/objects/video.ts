@@ -3,6 +3,7 @@ import { builder } from "../builder";
 export const Video = builder.simpleObject("Video", {
   fields: (t) => ({
     id: t.int(),
+    imdbID: t.string({ nullable: true }),
     title: t.string(),
     subtitle: t.string(),
     diskid: t.string(),

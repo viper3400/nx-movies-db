@@ -68,6 +68,7 @@ builder.queryType({
         // Map the Prisma results to the GraphQL Video type
         const videos = videosData.videos.map(video => ({
           id: video.id,
+          imdbID: video.imdbID,
           title: video.title,
           subtitle: video.subtitle,
           diskid: video.diskid,

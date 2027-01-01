@@ -6,6 +6,7 @@ import { getClient } from "../../../lib/apollocient";
 
 export type MovieSuggestion = {
   id: string;
+  imdbID?: string | null;
   title: string | null;
   subtitle: string | null;
   diskid: string | null;
@@ -57,6 +58,7 @@ const GET_MOVIE_SUGGESTIONS: TypedDocumentNode<
       userName: $userName
     ) {
       id
+      imdbID
       title
       subtitle
       diskid

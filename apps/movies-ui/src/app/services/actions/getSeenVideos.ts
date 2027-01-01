@@ -2,6 +2,7 @@
 
 import { gql } from "@apollo/client";
 import { getClient } from "../../../lib/apollocient";
+import { resolvePlexMatches } from "../../../lib/plex-matching.server";
 
 
 
@@ -31,6 +32,8 @@ const getSeenVideosGql = gql`
         viewDate
         video {
           title
+          filename
+          imdbID
           plot
           genres
           diskid
@@ -55,7 +58,9 @@ export async function getSeenVideos(
   take: number,
   skip: number) {
 
-  const { data } = await getClient().query({
+  const { data } = await getClient().query<{
+    seenVideos: { SeenEntries: Array<{ movieId: string; userName: string; viewDate: string; video: Record<string, unknown> }>; requestMeta: { totalCount: number } };
+  }>({
     query: getSeenVideosGql,
     variables: {
       viewGroup: viewGroup,
@@ -68,5 +73,17 @@ export async function getSeenVideos(
 
   const result = await data;
 
-  return result;
+  if (!result?.seenVideos) return result;
+  const entries = result.seenVideos.SeenEntries;
+  const matches = await resolvePlexMatches(entries.map((entry: { video: object }) => entry.video));
+  return {
+    ...result,
+    seenVideos: {
+      ...result.seenVideos,
+      SeenEntries: entries.map((entry: { video: object }, index: number) => ({
+        ...entry,
+        video: { ...entry.video, plexMatch: matches[index] },
+      })),
+    },
+  } as unknown as typeof result;
 }

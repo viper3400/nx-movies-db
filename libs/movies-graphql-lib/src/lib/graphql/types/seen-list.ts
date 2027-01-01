@@ -53,6 +53,7 @@ builder.queryType({
               title: video.title,
               subtitle: video.subtitle,
               diskid: video.diskid,
+              filename: video.filename,
               ownerid: video.owner_id,
               istv: Boolean(video.istv),
               runtime: video.runtime,

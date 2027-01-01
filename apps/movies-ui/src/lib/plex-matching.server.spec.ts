@@ -1,0 +1,106 @@
+import { matchPlexItem, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+
+describe("server-side Plex matching", () => {
+  it("matches a movie by TMDB ID", () => {
+    expect(matchPlexItem(
+      { title: "Different name", imdbID: "tmdb:movie:603", istv: false },
+      { type: "movie", ratingKey: "1", Guid: [{ id: "tmdb://603" }] },
+    )).toMatchObject({ matched: true, nameOnly: false, ratingKey: "1" });
+  });
+
+  it("matches a TV show from a nested episode path", () => {
+    expect(matchPlexItem(
+      { title: "Series title", filename: "/mnt/video/Series title", istv: true },
+      { type: "show", title: "Different label", ratingKey: "2" },
+      ["/media/Series title/Season 1/Episode 1.mkv"],
+    )).toMatchObject({ matched: true, nameOnly: false });
+  });
+
+  it("matches a movie by its normalized folder path", () => {
+    expect(matchPlexItem(
+      { title: "Unrelated database title", filename: "/mnt/movies/The Blue Room (2024)", istv: false },
+      {
+        type: "movie",
+        title: "Different Plex title",
+        ratingKey: "folder-match",
+        Media: [{ Part: [{ file: "/media/movies/The Blue Room (2024)/feature.mkv" }] }],
+      },
+    )).toMatchObject({ matched: true, nameOnly: false, ratingKey: "folder-match" });
+  });
+
+  it("uses normalized title as a name-only fallback", () => {
+    expect(matchPlexItem(
+      { title: "Amélie (2001).mkv", istv: false },
+      { type: "movie", title: "Amelie", ratingKey: "3" },
+    )).toMatchObject({ matched: true, nameOnly: true });
+  });
+
+  it("does not match across movie and TV types", () => {
+    expect(matchPlexItem(
+      { title: "The Office", istv: false },
+      { type: "show", title: "The Office" },
+    )).toBeUndefined();
+  });
+
+  it("does not match a movie and show with the same TMDB ID", () => {
+    expect(matchPlexItem(
+      { title: "The Office", imdbID: "tmdb:movie:1234", istv: false },
+      { type: "show", title: "The Office", ratingKey: "tv-1234", Guid: [{ id: "tmdb://1234" }] },
+    )).toBeUndefined();
+  });
+
+  it("retries a failed startup warmup when a database view requests a match", async () => {
+    const base = `http://plex-${Date.now()}.example`;
+    jest.replaceProperty(process, "env", { ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token" });
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      writable: true,
+      value: jest.fn().mockRejectedValue(new Error("Plex is unavailable")),
+    });
+
+    const [unavailableMatch] = await resolvePlexMatchesWhenReady([{
+      title: "The Library Match for Plex",
+      filename: "/movies/the-library-match-for-plex.mkv",
+      istv: false,
+    }]);
+    expect(unavailableMatch.matched).toBe(false);
+
+    jest.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/library/sections") {
+        return {
+          ok: true,
+          json: async () => ({ MediaContainer: { Directory: [{ key: "42", type: "movie" }] } }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          MediaContainer: url.searchParams.get("type") === "4"
+            ? { Metadata: [], totalSize: 0 }
+            : {
+              Metadata: [{
+                ratingKey: "42019",
+                type: "movie",
+                title: "Different Plex title",
+                Media: [{ Part: [{ file: "/movies/the-library-match-for-plex.mkv" }] }],
+              }],
+              totalSize: 1,
+            },
+        }),
+      } as Response;
+    });
+    const [match] = await resolvePlexMatchesWhenReady([{
+      title: "The Library Match for Plex",
+      filename: "/movies/the-library-match-for-plex.mkv",
+      istv: false,
+    }]);
+
+    expect(jest.mocked(fetch).mock.calls.map(([input]) => String(input))).toEqual(expect.arrayContaining([
+      expect.stringContaining("/library/sections"),
+      expect.stringContaining("/library/sections/42/all"),
+    ]));
+    expect(match).toMatchObject({ matched: true, nameOnly: false, ratingKey: "42019" });
+    jest.restoreAllMocks();
+  });
+});

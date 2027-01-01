@@ -2,10 +2,14 @@
 
 import { getAllowedSession } from "../../../services/actions/getAllowedSession";
 import { signApiToken } from "../../../../lib/graphql-auth";
+import { getPlexDatabaseMatches } from "../../../services/actions/getMovies";
 import { GET } from "./route";
 
 jest.mock("../../../services/actions/getAllowedSession");
 jest.mock("../../../../lib/graphql-auth");
+jest.mock("../../../services/actions/getMovies", () => ({
+  getPlexDatabaseMatches: jest.fn().mockResolvedValue(new Map([["12", { id: "db-12", nameOnly: true }]])),
+}));
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -59,8 +63,17 @@ it("returns mapped collection genre names for Plex cards and preserves unmapped 
 
   const response = await GET(new Request("http://movies.example/api/plex/search?q=A%20Night"));
   expect(response.status).toBe(200);
-  await expect(response.json()).resolves.toMatchObject({
-    results: [{ title: "A Night at the Movies", tmdbId: "603", genres: ["Comedy", "Drama"], genreIds: [7] }],
+  const body = await response.json();
+  expect(body).toMatchObject({
+    results: [{
+      title: "A Night at the Movies", tmdbId: "603", genres: ["Comedy", "Drama"], genreIds: [7],
+      matchedDatabaseMovie: { id: "db-12", nameOnly: true },
+    }],
   });
+  expect(body.results[0]).not.toHaveProperty("filePaths");
   expect(fetchMock.mock.calls.filter(([url]) => url === "http://movies.example/graphql")).toHaveLength(1);
+  expect(getPlexDatabaseMatches).toHaveBeenCalledWith(
+    "A Night", "INCLUDE_DELETED", "INCLUDE_TVSERIES", false, false, [], "Tester", [],
+    [expect.objectContaining({ plexId: "12" })],
+  );
 });

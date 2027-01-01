@@ -5,7 +5,6 @@ import { MovieCard, MovieCardDeck, ResultsStatusIndicator, SearchForm } from "@n
 import { MoviesDbSession } from "../interfaces";
 import PageEndObserver from "./page-end-observer";
 import { groupTvSeasons } from "./group-tv-seasons";
-import { hasObviousPlexMatch, hasSameMovieTitle, hasSameTmdbId } from "../lib/plex-matching";
 import { useTranslation } from "react-i18next";
 import {
   useAppBasePath,
@@ -63,11 +62,7 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
     )
     : plexResults;
   const unmatchedPlexResults = genreFilteredPlexResults.filter(
-    (plexMovie) => !searchResult?.some((movie) =>
-      hasObviousPlexMatch(movie, plexMovie) ||
-      hasSameTmdbId(movie, plexMovie) ||
-      hasSameMovieTitle(movie, plexMovie),
-    ),
+    (plexMovie) => !plexMovie.matchedDatabaseMovie,
   );
   const collectionItems = searchResult ? groupTvSeasons(searchResult, filters.stackTvSeasons) : [];
   const displayItems = [
@@ -153,17 +148,14 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                   imageBaseUrl={imageBaseUrl}
                   posterImageBaseUrl={posterImageBaseUrl}
                   getSourceBadge={(movie) =>
-                    plexResults.some((plexMovie) =>
-                      hasObviousPlexMatch(movie, plexMovie) ||
-                      hasSameTmdbId(movie, plexMovie) ||
-                      hasSameMovieTitle(movie, plexMovie),
-                    ) ? "PLEX" : undefined
+                    (movie as typeof movie & { plexMatch?: { matched: boolean } }).plexMatch?.matched ||
+                    plexResults.some((result) => result.matchedDatabaseMovie?.id === String(movie.id))
+                      ? "PLEX"
+                      : undefined
                   }
                   getPlexNameMatch={(movie) =>
-                    plexResults.some((plexMovie) => hasSameMovieTitle(movie, plexMovie)) &&
-                    !plexResults.some((plexMovie) =>
-                      hasObviousPlexMatch(movie, plexMovie) || hasSameTmdbId(movie, plexMovie),
-                    )
+                    Boolean((movie as typeof movie & { plexMatch?: { nameOnly: boolean } }).plexMatch?.nameOnly) ||
+                    Boolean(plexResults.find((result) => result.matchedDatabaseMovie?.id === String(movie.id))?.matchedDatabaseMovie?.nameOnly)
                   }
                   getDetailsUrl={(movie) => typeof appBasePath === "string" ? `${appBasePath}/details/${movie.id}` : undefined}
                   loadSeenDatesForMovie={loadSeenDatesForMovie}
@@ -198,6 +190,8 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                   ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(result.id)}`
                   : undefined}
                 sourceBadge="PLEX"
+                showDetailsButton
+                detailsUrl={`${appBasePath ?? ""}/details/plex-${encodeURIComponent(result.id)}`}
                 showUserFlags={false}
                 showMarkAsSeenButtons={false}
                 loadSeenDatesForMovie={async () => []}

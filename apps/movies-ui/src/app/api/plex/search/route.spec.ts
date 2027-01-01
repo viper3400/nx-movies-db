@@ -46,6 +46,7 @@ it("returns mapped collection genre names for Plex cards and preserves unmapped 
             title: "A Night at the Movies",
             librarySectionID: 42,
             type: "movie",
+            Guid: [{ id: "tmdb://603" }],
             Genre: [{ tag: "Komödie" }, { tag: "Drama" }],
             file: "/movies/a-night-at-the-movies.mkv",
           }] : [],
@@ -59,7 +60,7 @@ it("returns mapped collection genre names for Plex cards and preserves unmapped 
   const response = await GET(new Request("http://movies.example/api/plex/search?q=A%20Night"));
   expect(response.status).toBe(200);
   await expect(response.json()).resolves.toMatchObject({
-    results: [{ title: "A Night at the Movies", genres: ["Comedy", "Drama"], genreIds: [7] }],
+    results: [{ title: "A Night at the Movies", tmdbId: "603", genres: ["Comedy", "Drama"], genreIds: [7] }],
   });
   expect(fetchMock.mock.calls.filter(([url]) => url === "http://movies.example/graphql")).toHaveLength(1);
 });

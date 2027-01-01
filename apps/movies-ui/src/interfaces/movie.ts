@@ -1,6 +1,7 @@
 // Define the interface for a single movie
 export interface Movie {
   id: string;
+  imdbID?: string | null;
   title: string;
   subtitle: string;
   diskid?: string; // Optional

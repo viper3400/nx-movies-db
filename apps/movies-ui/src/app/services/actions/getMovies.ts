@@ -19,6 +19,7 @@ type GetMoviesResult = {
       runtime: number | null;
       rating: string | null;
       id: string;
+      imdbID?: string | null;
       plot: string;
     }>;
     requestMeta: {
@@ -87,6 +88,7 @@ const getMovieByTitle: TypedDocumentNode<GetMoviesResult, GetMoviesVariables> = 
         runtime
         rating
         id
+        imdbID
         plot
       }
       requestMeta {

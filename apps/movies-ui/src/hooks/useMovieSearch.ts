@@ -4,7 +4,7 @@ import { Movie, moviesSearchInitialFilters } from "../interfaces";
 import { DeleteMode, MovieSearchFilters } from "@nx-movies-db/shared-ui";
 import { PressEvent } from "@heroui/react";
 import { downloadMoviesCsv, moviesToCsv } from "../lib/movies-csv";
-import { hasSameMovieFolder, hasSameMovieTitle } from "../lib/plex-matching";
+import { hasSameMovieFolder, hasSameMovieTitle, hasSameTmdbId } from "../lib/plex-matching";
 
 interface UseMovieSearchProps {
   session: { userName: string };
@@ -68,6 +68,7 @@ export type PlexSearchResult = {
   genreIds?: number[];
   filePaths: string[];
   hasPoster: boolean;
+  tmdbId?: string;
 };
 
 export const mergeRecentRandomMovieIds = (currentIds: string[], newIds: string[], limit = RECENT_RANDOM_HISTORY_LIMIT) =>
@@ -269,6 +270,7 @@ export function useMovieSearch({
               diskid: null,
               kind: result.kind,
               filePaths: result.filePaths,
+              tmdbId: result.tmdbId,
               source: "plex" as const,
             }));
           })
@@ -278,18 +280,22 @@ export function useMovieSearch({
       void Promise.all([databaseSuggestions, plexSuggestions]).then(([database, plex]) => {
         const mergedDatabaseSuggestions = database.map((suggestion) => {
           const match = plex.find((plexSuggestion) =>
-            hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
+            hasSameMovieFolder(suggestion, plexSuggestion) ||
+            hasSameTmdbId(suggestion, plexSuggestion) ||
+            hasSameMovieTitle(suggestion, plexSuggestion),
           );
           if (!match) return suggestion;
           return {
             ...suggestion,
             source: "plex",
-            sourceNameOnly: !hasSameMovieFolder(suggestion, match),
+            sourceNameOnly: !hasSameMovieFolder(suggestion, match) && !hasSameTmdbId(suggestion, match),
           };
         });
         const unmatchedPlexSuggestions = plex
           .filter((plexSuggestion) => !database.some((suggestion) =>
-            hasSameMovieFolder(suggestion, plexSuggestion) || hasSameMovieTitle(suggestion, plexSuggestion),
+            hasSameTmdbId(suggestion, plexSuggestion) ||
+            hasSameMovieFolder(suggestion, plexSuggestion) ||
+            hasSameMovieTitle(suggestion, plexSuggestion),
           ))
           .map((suggestion) => ({ ...suggestion, sourceNameOnly: false }));
         const sortedSuggestions = [...mergedDatabaseSuggestions, ...unmatchedPlexSuggestions].sort((left, right) => {
@@ -386,7 +392,9 @@ export function useMovieSearch({
       const unmatchedPlexMovies = exportFilters.includePlex
         ? plexResults
           .filter((plexMovie) => !exportedMovies.some((movie) =>
-            hasSameMovieFolder(movie, plexMovie) || hasSameMovieTitle(movie, plexMovie),
+            hasSameMovieFolder(movie, plexMovie) ||
+            hasSameTmdbId(movie, plexMovie) ||
+            hasSameMovieTitle(movie, plexMovie),
           ))
           .map((plexMovie) => ({
             title: plexMovie.title,

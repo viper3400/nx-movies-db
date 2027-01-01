@@ -6,6 +6,7 @@ type PlexMetadata = {
   title?: string;
   year?: number;
   type?: string;
+  Guid?: Array<{ id?: string }>;
   librarySectionID?: string | number;
   sectionId?: string | number;
   summary?: string;
@@ -101,6 +102,7 @@ export async function GET(request: Request) {
       const url = new URL("/search", `${plexUrl.replace(/\/+$/, "")}/`);
       url.searchParams.set("query", query);
       url.searchParams.set("type", String(type));
+      url.searchParams.set("includeGuids", "1");
       const response = await fetch(url, {
         headers: plexHeaders,
         cache: "no-store",
@@ -149,6 +151,7 @@ export async function GET(request: Request) {
           `${plexUrl.replace(/\/+$/, "")}/`,
         );
         detailsUrl.searchParams.set("includeMedia", "1");
+        detailsUrl.searchParams.set("includeGuids", "1");
         const detailsResponse = await fetch(detailsUrl, {
           headers: {
             Accept: "application/json",
@@ -178,6 +181,9 @@ export async function GET(request: Request) {
     };
 
     const completeMetadata = await Promise.all(uniqueMetadata.map(fetchFullMetadata));
+    const getTmdbId = (item: PlexMetadata) => item.Guid
+      ?.map((guid) => guid.id?.match(/(?:tmdb|themoviedb):\/\/(\d+)(?:[?/#]|$)/i)?.[1])
+      .find((id): id is string => Boolean(id));
     const results = completeMetadata
       .filter((item) => item.ratingKey && item.title)
       .slice(0, 50)
@@ -207,6 +213,7 @@ export async function GET(request: Request) {
         }
         return {
           id: String(item.ratingKey),
+          tmdbId: getTmdbId(item),
           title: item.title as string,
           year: typeof item.year === "number" ? item.year : undefined,
           kind: item.type === "show" ? "TV" : item.type === "movie" ? "Movie" : "Plex",

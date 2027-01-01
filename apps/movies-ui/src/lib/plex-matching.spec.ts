@@ -1,6 +1,35 @@
-import { hasObviousPlexMatch, hasSameMovieFolder, hasSameMovieTitle } from "./plex-matching";
+import { hasObviousPlexMatch, hasSameMovieFolder, hasSameMovieTitle, hasSameTmdbId } from "./plex-matching";
 
 describe("hasObviousPlexMatch", () => {
+  it("matches the same TMDB ID when paths and titles differ", () => {
+    expect(hasSameTmdbId(
+      { title: "Local title", istv: false, imdbID: "tmdb:movie:603" },
+      { title: "Plex title", kind: "Movie", tmdbId: "603", filePaths: ["/plex/different.mkv"] },
+    )).toBe(true);
+  });
+
+  it("does not match the same TMDB ID across movie and TV kinds", () => {
+    expect(hasSameTmdbId(
+      { title: "The Office", istv: false, imdbID: "tmdb:movie:603" },
+      { title: "The Office", kind: "TV", tmdbId: "603" },
+    )).toBe(false);
+    expect(hasSameTmdbId(
+      { title: "The Office", istv: true, imdbID: "tmdb:tv:603" },
+      { title: "The Office", kind: "Movie", tmdbId: "603" },
+    )).toBe(false);
+  });
+
+  it("ignores missing, malformed, and non-TMDB database references", () => {
+    expect(hasSameTmdbId(
+      { title: "Movie", istv: false, imdbID: "ofdb:603" },
+      { title: "Movie", kind: "Movie", tmdbId: "603" },
+    )).toBe(false);
+    expect(hasSameTmdbId(
+      { title: "Movie", istv: false, imdbID: "tmdb:movie:603" },
+      { title: "Movie", kind: "Movie" },
+    )).toBe(false);
+  });
+
   it("matches equal titles and folders when local drive and Plex mount prefixes differ", () => {
     expect(hasObviousPlexMatch(
       { title: "Amélie", filename: "D:\\Movies\\Amelie\\Amelie.mkv" },

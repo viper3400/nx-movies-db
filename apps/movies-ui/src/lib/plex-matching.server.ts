@@ -256,6 +256,10 @@ function getCachedOrRefreshIndex(): PlexIndex | undefined {
   return cached?.index;
 }
 
+export function warmPlexIndex() {
+  getCachedOrRefreshIndex();
+}
+
 export function resolvePlexMatches(candidates: PlexDatabaseCandidate[]): PlexSafeMatch[] {
   const index = getCachedOrRefreshIndex();
   if (!index) return candidates.map(() => ({ matched: false, nameOnly: false }));

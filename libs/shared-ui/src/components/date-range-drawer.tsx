@@ -74,6 +74,11 @@ export const DateRangeDrawerComponent = ({ onApply }: DateRangeDrawerComponentPr
             )}
           </Calendar.GridBody>
         </Calendar.Grid>
+        <Calendar.YearPickerGrid>
+          <Calendar.YearPickerGridBody>
+            {({ year }) => <Calendar.YearPickerCell year={year} />}
+          </Calendar.YearPickerGridBody>
+        </Calendar.YearPickerGrid>
       </Calendar>
     </div>
   );

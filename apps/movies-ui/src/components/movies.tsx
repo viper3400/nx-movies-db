@@ -149,13 +149,13 @@ export const MovieComponent = ({ session, plexConfigured }: MovieComponentProper
                   posterImageBaseUrl={posterImageBaseUrl}
                   getSourceBadge={(movie) =>
                     (movie as typeof movie & { plexMatch?: { matched: boolean } }).plexMatch?.matched ||
-                    plexResults.some((result) => result.matchedDatabaseMovie?.id === movie.id)
+                    plexResults.some((result) => result.matchedDatabaseMovie?.id === String(movie.id))
                       ? "PLEX"
                       : undefined
                   }
                   getPlexNameMatch={(movie) =>
                     Boolean((movie as typeof movie & { plexMatch?: { nameOnly: boolean } }).plexMatch?.nameOnly) ||
-                    Boolean(plexResults.find((result) => result.matchedDatabaseMovie?.id === movie.id)?.matchedDatabaseMovie?.nameOnly)
+                    Boolean(plexResults.find((result) => result.matchedDatabaseMovie?.id === String(movie.id))?.matchedDatabaseMovie?.nameOnly)
                   }
                   getDetailsUrl={(movie) => typeof appBasePath === "string" ? `${appBasePath}/details/${movie.id}` : undefined}
                   loadSeenDatesForMovie={loadSeenDatesForMovie}

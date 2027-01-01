@@ -245,7 +245,7 @@ export async function getPlexDatabaseMatches(
       for (const plex of plexCandidates) {
         if (matches.has(plex.plexId)) continue;
         const match = matchPlexItem(candidate, plex.item, plex.paths);
-        if (match) matches.set(plex.plexId, { id: candidate.id, nameOnly: match.nameOnly });
+        if (match) matches.set(plex.plexId, { id: String(candidate.id), nameOnly: match.nameOnly });
       }
     }
     if (matches.size === plexCandidates.length || !page.length) break;

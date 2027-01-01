@@ -276,7 +276,7 @@ test.describe("Movie search autocomplete", () => {
   test("shows unmatched Plex results alongside a single merged collection match", async ({ actorCalled, page }) => {
     const token = Date.now() + Math.floor(Math.random() * 1_000_000);
     const title = `The Amber Signal (seed ${token})`;
-    await addMovieToCollection(page, {
+    const databaseMovieId = await addMovieToCollection(page, {
       title,
       diskId: testDiskId(35, token),
     });
@@ -299,7 +299,7 @@ test.describe("Movie search autocomplete", () => {
               kind: "Movie",
               plot: "A title also found in the collection.",
               genres: [],
-              filePaths: ["/plex/another-location/amber-signal.mkv"],
+              matchedDatabaseMovie: { id: String(databaseMovieId), nameOnly: true },
               hasPoster: false,
             },
             {
@@ -308,7 +308,6 @@ test.describe("Movie search autocomplete", () => {
               kind: "Movie",
               plot: "A title only available in Plex.",
               genres: [],
-              filePaths: ["/plex/Amber Signal Beyond.mkv"],
               hasPoster: false,
             },
           ],

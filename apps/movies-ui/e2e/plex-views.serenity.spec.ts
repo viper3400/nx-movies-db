@@ -3,6 +3,7 @@ import { test } from "@serenity-js/playwright-test";
 import { Ensure, includes, isPresent, matches, not } from "@serenity-js/assertions";
 import { Duration, Task, Wait } from "@serenity-js/core";
 import {
+  Attribute,
   By,
   Enter,
   Key,
@@ -34,6 +35,10 @@ const PlexViews = {
   editButton: PageElement.located(By.css("[data-testid='edit-movie-button']")).describedAs("edit movie action"),
   createButton: PageElement.located(By.css("[data-testid='edit-movie-button']")).describedAs("create collection entry action"),
   tmdbReviewBackToSearch: PageElement.located(By.css("[data-testid='tmdb-review-back-to-search']")).describedAs("choose another TMDB result action"),
+  tmdbApplyButton: PageElement.located(By.css("[data-testid='tmdb-merge-apply']")).describedAs("apply reviewed TMDB metadata"),
+  titleField: PageElement.located(By.css("[data-testid='video-field-title']")).describedAs("new collection movie title"),
+  diskIdField: PageElement.located(By.css("[data-testid='video-field-diskid']")).describedAs("new collection movie disk ID"),
+  saveButton: PageElement.located(By.css("[data-testid='editable-form-save']")).describedAs("save imported movie"),
   markSeenButton: PageElement.located(By.css("[data-testid='seen-today-button']")).describedAs("mark as seen action"),
 };
 
@@ -216,15 +221,38 @@ test.describe("Plex-backed movie views", () => {
     );
   });
 
-  test("creates a collection draft from the exact TMDB match for a Plex movie", async ({ actorCalled, page }) => {
+  test("reviews and persists the exact TMDB match for a Plex movie", async ({ actorCalled, page }) => {
     await stubPlexMovieAndTmdbDetails(page);
+    const token = Date.now() % 1_000_000;
+    const diskId = `R${String(Math.floor(token / 10_000)).padStart(2, "0")}F${String(Math.floor(token / 100) % 100).padStart(2, "0")}D${String(token % 100).padStart(2, "0")}`;
     const actor = actorCalled("Avery");
 
     await actor.attemptsTo(
       OpensPlexMovieForImport(),
       Ensure.that(SerenityPage.current().url().href, matches(/\/edit\/new\?title=A%20Plex-Only%20Story&mediaKind=movie&tmdbId=603$/)),
       Ensure.that(PlexViews.tmdbReviewBackToSearch, isPresent()),
+      Click.on(PlexViews.tmdbApplyButton),
+      Ensure.that(Attribute.called("value").of(PlexViews.titleField), matches(/The Matrix/)),
+      Enter.theValue(diskId).into(PlexViews.diskIdField),
+      Press.the(Key.Tab).in(PlexViews.diskIdField),
+      Click.on(PlexViews.saveButton),
+      Wait.until(SerenityPage.current().url().href, matches(/\/edit\/\d+$/)),
     );
+
+    const savedId = Number(new URL(page.url()).pathname.match(/\/edit\/(\d+)$/)?.[1]);
+    const persistedResponse = await page.request.post("/api/graphql-proxy", {
+      data: {
+        query: `query VerifyPlexImport($id: Int!) {
+          videoData(id: $id) { id title imdbID diskid }
+        }`,
+        variables: { id: savedId },
+      },
+    });
+    const persistedBody = await persistedResponse.json();
+    const persistedMovie = persistedBody.data?.videoData;
+    if (!persistedResponse.ok() || persistedBody.errors || persistedMovie?.title !== "The Matrix" || persistedMovie?.imdbID !== "tmdb:movie:603" || persistedMovie?.diskid !== diskId) {
+      throw new Error(`Plex TMDB import was not persisted as expected: ${JSON.stringify(persistedBody)}`);
+    }
   });
 
   test("keeps collection results available when Plex search is unavailable", async ({ actorCalled, page }) => {

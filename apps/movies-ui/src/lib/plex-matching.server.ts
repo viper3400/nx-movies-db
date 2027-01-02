@@ -30,11 +30,9 @@ type CachedIndex = { index: PlexIndex; refreshedAt: number; durationMs?: number 
 type RefreshTrigger = "manual" | "timer" | "startup";
 type RefreshStatus = { trigger: RefreshTrigger; startedAt: number } | undefined;
 
-const REFRESH_RETRY_MS = 30_000;
 type PlexRuntimeState = {
   cache: Map<string, CachedIndex>;
   pending: Map<string, Promise<PlexIndex | undefined>>;
-  retryAfter: Map<string, number>;
   refreshStatus: Map<string, RefreshStatus>;
   refreshTimers: Map<string, ReturnType<typeof setTimeout>>;
   nextRefreshAt: Map<string, number>;
@@ -43,12 +41,11 @@ const runtime = globalThis as typeof globalThis & { __moviesPlexRuntime?: PlexRu
 const plexState = runtime.__moviesPlexRuntime ??= {
   cache: new Map(),
   pending: new Map(),
-  retryAfter: new Map(),
   refreshStatus: new Map(),
   refreshTimers: new Map(),
   nextRefreshAt: new Map(),
 };
-const { cache, pending, retryAfter, refreshStatus, refreshTimers, nextRefreshAt } = plexState;
+const { cache, pending, refreshStatus, refreshTimers, nextRefreshAt } = plexState;
 
 const normalizeTitle = (title: string) => title.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
   .replace(/\.(?:mkv|mp4|m4v|avi|mov|wmv|mpg|mpeg|ts|m2ts|webm)$/i, "")
@@ -242,14 +239,12 @@ async function fetchLibraryIndex(key: string, base: string, token: string): Prom
   }
   const index = createIndex(allItems);
   cache.set(key, { index, refreshedAt: Date.now() });
-  retryAfter.delete(key);
   return index;
 }
 
-function startRefresh(key: string, base: string, token: string, trigger: RefreshTrigger, force = false) {
+function startRefresh(key: string, base: string, token: string, trigger: RefreshTrigger) {
   const existing = pending.get(key);
   if (existing) return trigger === "manual" && refreshStatus.get(key)?.trigger === "timer" ? undefined : existing;
-  if (!force && (retryAfter.get(key) ?? 0) > Date.now()) return undefined;
   const startedAt = Date.now();
   refreshStatus.set(key, { trigger, startedAt });
   console.info(`[Plex index] Refresh started (trigger: ${trigger}).`);
@@ -263,10 +258,9 @@ function startRefresh(key: string, base: string, token: string, trigger: Refresh
       return index;
     })
     .catch((error: unknown) => {
-      retryAfter.set(key, Date.now() + REFRESH_RETRY_MS);
       const durationMs = Date.now() - startedAt;
       console.error(`[Plex index] Refresh failed (trigger: ${trigger}, duration: ${durationMs}ms).`, error);
-      scheduleRefresh(key, base, token, REFRESH_RETRY_MS);
+      scheduleNextRefresh(key, base, token);
       return undefined;
     })
     .finally(() => {
@@ -285,8 +279,7 @@ function scheduleRefresh(key: string, base: string, token: string, delayMs: numb
   const timer = setTimeout(() => {
     refreshTimers.delete(key);
     nextRefreshAt.delete(key);
-    const refresh = startRefresh(key, base, token, "timer");
-    if (!refresh) scheduleRefresh(key, base, token, REFRESH_RETRY_MS);
+    void startRefresh(key, base, token, "timer");
   }, delayMs);
   refreshTimers.set(key, timer);
 }
@@ -304,7 +297,7 @@ export async function refreshPlexIndexNow(): Promise<boolean> {
 
   const key = `${base}|${token}`;
   if (pending.has(key) && refreshStatus.get(key)?.trigger === "timer") return false;
-  const refresh = startRefresh(key, base, token, "manual", true);
+  const refresh = startRefresh(key, base, token, "manual");
   return Boolean(await refresh);
 }
 
@@ -365,9 +358,6 @@ export async function resolvePlexMatchesWhenReady(candidates: PlexDatabaseCandid
   if (cachedIndex) return candidates.map((candidate) => lookup(cachedIndex, candidate) ?? ({ matched: false, nameOnly: false }));
   let refresh = pending.get(key);
   if (!refresh) {
-    // A failed startup warmup is throttled for background refreshes, but an
-    // explicit match request should be allowed to retry immediately.
-    retryAfter.delete(key);
     refresh = startRefresh(key, base, token, "startup");
   }
   if (!refresh) return candidates.map(() => ({ matched: false, nameOnly: false }));

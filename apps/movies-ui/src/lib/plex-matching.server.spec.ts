@@ -154,7 +154,7 @@ describe("server-side Plex matching", () => {
     expect(sectionRequests()).toBe(3);
   });
 
-  it("forces an immediate Plex index refresh despite the background retry cooldown", async () => {
+  it("allows a manual Plex index refresh immediately after a failed refresh", async () => {
     const base = "http://plex-manual-refresh.example";
     jest.replaceProperty(process, "env", { ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token" });
     const fetchMock = jest.fn()

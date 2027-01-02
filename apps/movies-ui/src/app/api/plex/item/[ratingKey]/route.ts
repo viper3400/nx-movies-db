@@ -14,10 +14,13 @@ export async function GET(_request: Request, context: RouteContext<"/api/plex/it
     if (!response.ok) return Response.json({ error: "Plex item not found." }, { status: 404 });
     const item = (await response.json())?.MediaContainer?.Metadata?.[0];
     if (!item?.ratingKey || !item?.title) return Response.json({ error: "Plex item not found." }, { status: 404 });
+    const tmdbId = (item.Guid ?? [])
+      .map((guid: { id?: string }) => guid.id?.match(/(?:tmdb|themoviedb):\/\/(\d+)(?:[?/#]|$)/i)?.[1])
+      .find((value: string | undefined) => value && Number.isSafeInteger(Number(value)) && Number(value) > 0);
     return Response.json({
       id: String(item.ratingKey), title: item.title, plot: item.summary ?? "", runtime: typeof item.duration === "number" ? Math.round(item.duration / 60_000) : undefined,
       rating: item.audienceRating ?? item.rating, genres: (item.Genre ?? []).map((genre: { tag?: string }) => genre.tag).filter(Boolean),
-      istv: item.type === "show", hasPoster: Boolean(item.thumb),
+      istv: item.type === "show", hasPoster: Boolean(item.thumb), tmdbId: tmdbId ?? null,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return Response.json({ error: "Could not connect to Plex." }, { status: 502 });

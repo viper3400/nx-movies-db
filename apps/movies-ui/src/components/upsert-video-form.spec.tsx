@@ -69,6 +69,7 @@ let mockOwnersState = {
   loadingOwners: false,
   ownersError: null as Error | null,
 };
+let mockAppBasePath = "";
 
 jest.mock("@heroui/react", () => ({
   toast: Object.assign(jest.fn(), {
@@ -270,7 +271,7 @@ jest.mock("../hooks/useAvailableOwners", () => ({
 }));
 
 jest.mock("../hooks/useAppBasePath", () => ({
-  useAppBasePath: () => ({ appBasePath: "" }),
+  useAppBasePath: () => ({ appBasePath: mockAppBasePath }),
 }));
 
 jest.mock("../lib/navigate-to", () => ({
@@ -349,6 +350,8 @@ describe("UpsertVideoForm", () => {
       loadingOwners: false,
       ownersError: null,
     };
+    mockAppBasePath = "";
+    window.history.replaceState({}, "", "/edit/new");
     mockUpsertVideoData.mockResolvedValue({ id: 99, title: "Saved" } as VideoData);
     mockSearchTmdbMovies.mockResolvedValue([]);
     mockGetTmdbGenreMappings.mockResolvedValue([]);
@@ -368,6 +371,75 @@ describe("UpsertVideoForm", () => {
         })
       );
     });
+  });
+
+  it("loads the exact TMDB item directly using the configured base path", async () => {
+    mockAppBasePath = "/collection";
+    window.history.replaceState({}, "", "/collection/edit/new?title=Arrival&mediaKind=movie&tmdbId=329865");
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: 329865, title: "Arrival", originalTitle: "", mediaKind: "movie", genres: [],
+        language: "en-US", productionCountries: [], voteAverage: 7, runtime: 116,
+        releaseDate: "2016-11-11", directors: [], cast: [], overview: "A linguist meets visitors.",
+      }),
+    });
+
+    render(<UpsertVideoForm defaultOwnerId={7} />);
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      "/collection/api/tmdb/movie/329865",
+      expect.objectContaining({ cache: "no-store" }),
+    ));
+    expect(mockSearchTmdbMovies).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("mock-tmdb-merge-panel")).toBeInTheDocument();
+  });
+
+  it("falls back to a title search when the exact TMDB lookup fails", async () => {
+    window.history.replaceState({}, "", "/edit/new?title=Arrival&mediaKind=movie&tmdbId=329865");
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      json: async () => ({ error: "Not found" }),
+    });
+    mockSearchTmdbMovies.mockResolvedValue([{ id: 77, title: "Arrival", mediaKind: "movie" } as any]);
+
+    render(<UpsertVideoForm defaultOwnerId={7} />);
+
+    await waitFor(() => expect(mockSearchTmdbMovies).toHaveBeenCalledWith({ query: "Arrival", mediaKind: "movie" }));
+    expect(await screen.findByTestId("mock-tmdb-result-77")).toBeInTheDocument();
+  });
+
+  it("starts a title search when no valid TMDB ID is provided", async () => {
+    window.history.replaceState({}, "", "/edit/new?title=Severance&mediaKind=tv&tmdbId=invalid");
+    mockSearchTmdbMovies.mockResolvedValue([]);
+
+    render(<UpsertVideoForm defaultOwnerId={7} />);
+
+    await waitFor(() => expect(mockSearchTmdbMovies).toHaveBeenCalledWith({ query: "Severance", mediaKind: "tv" }));
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(screen.getByTestId("tmdb-refresh-query")).toHaveValue("Severance");
+  });
+
+  it("keeps manual TMDB search available after the automatic title search fails", async () => {
+    window.history.replaceState({}, "", "/edit/new?title=Severance&mediaKind=tv");
+    mockSearchTmdbMovies
+      .mockRejectedValueOnce(new Error("TMDB unavailable"))
+      .mockResolvedValueOnce([{ id: 94605, title: "Severance", mediaKind: "tv" } as any]);
+
+    render(<UpsertVideoForm defaultOwnerId={7} />);
+
+    await waitFor(() => expect(mockSearchTmdbMovies).toHaveBeenCalledTimes(1));
+    const query = screen.getByTestId("tmdb-refresh-query");
+    const submit = screen.getByTestId("tmdb-refresh-search-submit");
+    expect(query).toHaveValue("Severance");
+    expect(submit).toBeEnabled();
+
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(mockSearchTmdbMovies).toHaveBeenCalledTimes(2));
+    expect(mockSearchTmdbMovies).toHaveBeenLastCalledWith({ query: "Severance", mediaKind: "tv" });
+    expect(await screen.findByTestId("mock-tmdb-result-94605")).toBeInTheDocument();
   });
 
   it("does not save an empty title", async () => {

@@ -38,6 +38,7 @@ export const DetailsComponent = ({ id, userName }: DetailsComponentProperties) =
           if (active) setMovie({
             id: `plex-${item.id}`, title: item.title, subtitle: "", plot: item.plot, runtime: item.runtime,
             rating: item.rating == null ? undefined : String(item.rating), genres: item.genres, mediaType: "Plex",
+            tmdbId: item.tmdbId,
             ownerid: 0, istv: item.istv,
           } as Movie);
           return;
@@ -80,7 +81,10 @@ export const DetailsComponent = ({ id, userName }: DetailsComponentProperties) =
             sourceBadge={(movie as Movie & { plexMatch?: { matched: boolean } }).plexMatch?.matched ? "PLEX" : undefined}
             imageUrl={id.startsWith("plex-") ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(id.slice(5))}` : imageBaseUrl + "/" + id}
             bodyBackgroundImageUrl={id.startsWith("plex-") ? `${appBasePath ?? ""}/api/plex/poster/${encodeURIComponent(id.slice(5))}` : posterImageBaseUrl ? `${posterImageBaseUrl}/${id}` : undefined}
-            editUrl={id.startsWith("plex-") ? undefined : `${appBasePath ?? ""}/edit/${id}`}
+            editUrl={id.startsWith("plex-")
+              ? `${appBasePath ?? ""}/edit/new?title=${encodeURIComponent(movie.title)}&mediaKind=${movie.istv ? "tv" : "movie"}${(movie as Movie & { tmdbId?: string }).tmdbId ? `&tmdbId=${encodeURIComponent((movie as Movie & { tmdbId?: string }).tmdbId!)}` : ""}`
+              : `${appBasePath ?? ""}/edit/${id}`}
+            editActionLabel={id.startsWith("plex-") ? "Create" : undefined}
             showUserFlags={!id.startsWith("plex-")}
             showMarkAsSeenButtons={!id.startsWith("plex-")}
             loadSeenDatesForMovie={id.startsWith("plex-") ? async () => [] : loadSeenDatesForMovie}

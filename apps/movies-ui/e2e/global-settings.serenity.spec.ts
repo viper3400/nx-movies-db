@@ -1,7 +1,7 @@
 import { test } from "@serenity-js/playwright-test";
-import { Ensure, equals, not } from "@serenity-js/assertions";
+import { Ensure, equals, includes, not } from "@serenity-js/assertions";
 import { Check, Duration, TakeNotes, Task, Wait, notes, type Answerable } from "@serenity-js/core";
-import { Attribute, By, Click, Cookie, Enter, Navigate, PageElement, Value, isEnabled, isVisible } from "@serenity-js/web";
+import { Attribute, By, Click, Cookie, Enter, Navigate, PageElement, Text, Value, isEnabled, isVisible } from "@serenity-js/web";
 
 const plexSettings = PageElement.located(By.css("[data-testid='global-settings-plex']"));
 const GlobalSettings = {
@@ -64,7 +64,7 @@ const RefreshPlexIndexNow = () => Task.where("#actor refreshes the Plex index im
   Click.on(GlobalSettings.refresh),
   Wait.upTo(Duration.ofSeconds(15)).until(GlobalSettings.refreshState, isVisible()),
   Wait.upTo(Duration.ofSeconds(15)).until(GlobalSettings.lastRefresh, isVisible()),
-  Ensure.that(Value.of(GlobalSettings.lastRefresh), not(equals("Never"))),
+  Ensure.that(Text.of(GlobalSettings.lastRefresh), not(includes("Never"))),
 );
 
 const RestoreOriginalRefreshInterval = () => Task.where("#actor restores the original Plex refresh interval",

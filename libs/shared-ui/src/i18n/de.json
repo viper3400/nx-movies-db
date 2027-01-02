@@ -128,6 +128,10 @@
     "save": "Einstellungen speichern",
     "saving": "Einstellungen werden gespeichert…",
     "saved": "Einstellungen gespeichert.",
+    "refresh_now": "Plex-Index jetzt aktualisieren",
+    "refreshing": "Plex-Index wird aktualisiert…",
+    "refreshed": "Plex-Index aktualisiert.",
+    "refresh_error": "Plex-Index konnte nicht aktualisiert werden. Prüfe die Plex-Verbindung und versuche es erneut.",
     "load_error": "Die globalen Einstellungen konnten nicht geladen werden.",
     "save_error": "Die globalen Einstellungen konnten nicht gespeichert werden."
   },

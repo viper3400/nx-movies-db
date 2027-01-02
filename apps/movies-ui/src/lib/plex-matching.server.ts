@@ -229,10 +229,10 @@ async function fetchLibraryIndex(key: string, base: string, token: string): Prom
   return index;
 }
 
-function startRefresh(key: string, base: string, token: string) {
+function startRefresh(key: string, base: string, token: string, force = false) {
   const existing = pending.get(key);
   if (existing) return existing;
-  if ((retryAfter.get(key) ?? 0) > Date.now()) return undefined;
+  if (!force && (retryAfter.get(key) ?? 0) > Date.now()) return undefined;
   const refresh = fetchLibraryIndex(key, base, token)
     .catch(() => {
       retryAfter.set(key, Date.now() + REFRESH_RETRY_MS);
@@ -241,6 +241,16 @@ function startRefresh(key: string, base: string, token: string) {
     .finally(() => pending.delete(key));
   pending.set(key, refresh);
   return refresh;
+}
+
+export async function refreshPlexIndexNow(): Promise<boolean> {
+  const base = process.env.PLEX_URL?.trim();
+  const token = process.env.PLEX_TOKEN?.trim();
+  if (!base || !token) return false;
+
+  const key = `${base}|${token}`;
+  const refresh = startRefresh(key, base, token, true);
+  return Boolean(await refresh);
 }
 
 function getCachedOrRefreshIndex(): PlexIndex | undefined {

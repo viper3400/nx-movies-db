@@ -128,6 +128,10 @@
     "save": "Save settings",
     "saving": "Saving settings…",
     "saved": "Settings saved.",
+    "refresh_now": "Refresh Plex index now",
+    "refreshing": "Refreshing Plex index…",
+    "refreshed": "Plex index refreshed.",
+    "refresh_error": "Could not refresh the Plex index. Check the Plex connection and try again.",
     "load_error": "Could not load global settings.",
     "save_error": "Could not save global settings."
   },

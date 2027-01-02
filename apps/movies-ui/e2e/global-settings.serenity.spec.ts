@@ -1,7 +1,7 @@
 import { test } from "@serenity-js/playwright-test";
 import { Ensure, equals, not } from "@serenity-js/assertions";
 import { Check, Duration, TakeNotes, Task, Wait, notes, type Answerable } from "@serenity-js/core";
-import { By, Click, Cookie, Enter, Navigate, PageElement, Value, isEnabled, isVisible } from "@serenity-js/web";
+import { Attribute, By, Click, Cookie, Enter, Navigate, PageElement, Value, isEnabled, isVisible } from "@serenity-js/web";
 
 const plexSettings = PageElement.located(By.css("[data-testid='global-settings-plex']"));
 const GlobalSettings = {
@@ -11,8 +11,10 @@ const GlobalSettings = {
     .describedAs("Plex index refresh interval"),
   save: PageElement.located(By.css("button[type='submit']")).of(plexSettings)
     .describedAs("Save settings"),
-  confirmation: PageElement.located(By.css("[role='status']")).of(plexSettings)
-    .describedAs("settings saved confirmation"),
+  refresh: PageElement.located(By.css("[data-testid='global-settings-plex-refresh']"))
+    .describedAs("refresh Plex index now"),
+  message: PageElement.located(By.css("[data-testid='global-settings-message']"))
+    .describedAs("global settings feedback"),
 };
 
 const RefreshInterval = Value.of(GlobalSettings.interval);
@@ -51,7 +53,12 @@ const RememberRefreshIntervals = () => Task.where("#actor remembers the original
 const SetPlexRefreshInterval = (minutes: Answerable<string>) => Task.where("#actor saves the Plex index refresh interval",
   Enter.theValue(minutes).into(GlobalSettings.interval),
   Click.on(GlobalSettings.save),
-  Wait.upTo(Duration.ofSeconds(15)).until(GlobalSettings.confirmation, isVisible()),
+  Wait.upTo(Duration.ofSeconds(15)).until(Attribute.called("data-state").of(GlobalSettings.message), equals("saved")),
+);
+
+const RefreshPlexIndexNow = () => Task.where("#actor refreshes the Plex index immediately",
+  Click.on(GlobalSettings.refresh),
+  Wait.upTo(Duration.ofSeconds(15)).until(Attribute.called("data-state").of(GlobalSettings.message), equals("refreshed")),
 );
 
 const RestoreOriginalRefreshInterval = () => Task.where("#actor restores the original Plex refresh interval",
@@ -69,6 +76,7 @@ test("an administrator's global Plex refresh interval survives a page reload", a
       SetPlexRefreshInterval(SettingsNotes.get("newInterval")),
       ReloadGlobalSettings(),
       Ensure.that(RefreshInterval, equals(SettingsNotes.get("newInterval"))),
+      RefreshPlexIndexNow(),
     );
   } finally {
     await administrator.attemptsTo(RestoreOriginalRefreshInterval());

@@ -1,4 +1,4 @@
-import { matchPlexItem, resolvePlexMatches, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+import { matchPlexItem, refreshPlexIndexNow, resolvePlexMatches, resolvePlexMatchesWhenReady } from "./plex-matching.server";
 
 const originalFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch");
 
@@ -152,5 +152,22 @@ describe("server-side Plex matching", () => {
     resolvePlexMatches(candidates);
     await flushBackgroundRequests();
     expect(sectionRequests()).toBe(3);
+  });
+
+  it("forces an immediate Plex index refresh despite the background retry cooldown", async () => {
+    const base = "http://plex-manual-refresh.example";
+    jest.replaceProperty(process, "env", { ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token" });
+    const fetchMock = jest.fn()
+      .mockRejectedValueOnce(new Error("Plex is temporarily unavailable"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ MediaContainer: { Directory: [] } }),
+      } as Response);
+    Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: fetchMock });
+
+    await expect(refreshPlexIndexNow()).resolves.toBe(false);
+    await expect(refreshPlexIndexNow()).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(`${base}/library/sections`);
   });
 });

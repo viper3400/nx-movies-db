@@ -57,6 +57,7 @@ it("returns safe display metadata for an authenticated Plex item", async () => {
         audienceRating: 7.4,
         thumb: "/library/metadata/42020/thumb/1",
         Genre: [{ tag: "Drama" }],
+        Guid: [{ id: "tmdb://603" }],
         Media: [{ Part: [{ file: "/private/plex/path/story.mkv" }] }],
       }],
     },
@@ -75,6 +76,7 @@ it("returns safe display metadata for an authenticated Plex item", async () => {
     genres: ["Drama"],
     istv: false,
     hasPoster: true,
+    tmdbId: "603",
   });
   expect(fetchMock).toHaveBeenCalledWith(
     expect.objectContaining({ pathname: "/library/metadata/42020" }),

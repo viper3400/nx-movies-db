@@ -23,6 +23,7 @@ export interface MovieCardProps {
   bodyBackgroundImageUrl?: string;
   detailsUrl?: string;
   editUrl?: string;
+  editActionLabel?: string;
   showDetailsButton?: boolean;
   showMarkAsSeenButtons?: boolean;
   showUserFlags?: boolean;
@@ -50,6 +51,7 @@ export const MovieCard = ({
   bodyBackgroundImageUrl,
   detailsUrl,
   editUrl,
+  editActionLabel,
   showDetailsButton,
   showMarkAsSeenButtons,
   showUserFlags = true,
@@ -359,7 +361,7 @@ export const MovieCard = ({
                     window.location.href = editUrl;
                   }}
                 >
-                  {langResources.editLabel}
+                  {editActionLabel ?? langResources.editLabel}
                 </Button>
               }
             </div>

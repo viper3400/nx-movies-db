@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { test } from "@serenity-js/playwright-test";
-import { Ensure, includes, isPresent, not } from "@serenity-js/assertions";
+import { Ensure, includes, isPresent, matches, not } from "@serenity-js/assertions";
 import { Duration, Task, Wait } from "@serenity-js/core";
 import {
   By,
@@ -9,6 +9,9 @@ import {
   Navigate,
   PageElement,
   PageElements,
+  Page as SerenityPage,
+  Click,
+  Cookie,
   Press,
   Text,
   isVisible,
@@ -29,6 +32,8 @@ const PlexViews = {
     .describedAs(`Plex badge for "${title}"`),
   detailsButton: PageElement.located(By.css("[data-test-id='show-details-button']")).describedAs("movie details action"),
   editButton: PageElement.located(By.css("[data-testid='edit-movie-button']")).describedAs("edit movie action"),
+  createButton: PageElement.located(By.css("[data-testid='edit-movie-button']")).describedAs("create collection entry action"),
+  tmdbReviewBackToSearch: PageElement.located(By.css("[data-testid='tmdb-review-back-to-search']")).describedAs("choose another TMDB result action"),
   markSeenButton: PageElement.located(By.css("[data-testid='seen-today-button']")).describedAs("mark as seen action"),
 };
 
@@ -114,6 +119,61 @@ const OpensTheCollectionDetails = (movieId: number) =>
     Navigate.to(`/details/${movieId}`),
   );
 
+async function stubPlexMovieAndTmdbDetails(page: Page) {
+  await page.route("**/api/plex/item/42020", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      id: "42020",
+      title: "A Plex-Only Story",
+      plot: "A story available only in the Plex library.",
+      runtime: 90,
+      rating: 7.4,
+      genres: ["Drama"],
+      istv: false,
+      tmdbId: "603",
+    }),
+  }));
+  await page.route("**/api/tmdb/movie/603", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      id: 603,
+      title: "The Matrix",
+      originalTitle: "The Matrix",
+      mediaKind: "movie",
+      language: "en-US",
+      productionCountries: ["United States"],
+      voteAverage: 8.2,
+      runtime: 136,
+      releaseDate: "1999-03-31",
+      genres: ["Action", "Science Fiction"],
+      tmdbGenreIds: [28, 878],
+      directors: ["Lana Wachowski", "Lilly Wachowski"],
+      cast: [],
+      overview: "A computer hacker learns the nature of his reality.",
+      posterUrl: "https://image.example/matrix.jpg",
+      backdropUrl: "https://image.example/matrix-backdrop.jpg",
+      imdbId: "tt0133093",
+    }),
+  }));
+}
+
+const OpensPlexMovieForImport = () =>
+  Task.where("#actor opens a Plex movie for collection import",
+    Cookie.set({
+      name: "movies-e2e-user",
+      value: "tester@example.com",
+      domain: new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000").hostname,
+      path: "/",
+    }),
+    Navigate.to("/details/plex-42020"),
+    Wait.until(PlexViews.movieTitle, isVisible()),
+    Ensure.that(PlexViews.createButton, isPresent()),
+    Click.on(PlexViews.createButton),
+    Wait.until(PlexViews.tmdbReviewBackToSearch, isVisible()),
+  );
+
 test.describe("Plex-backed movie views", () => {
   test("shows a Plex badge and database actions on a matched movie's details", async ({ actorCalled, page }) => {
     const { id: movieId, title } = await seedMovie(page);
@@ -151,8 +211,19 @@ test.describe("Plex-backed movie views", () => {
       Wait.until(PlexViews.movieTitle, isVisible()),
       Ensure.that(Text.of(PlexViews.movieTitle), includes("A Plex-Only Story")),
       Ensure.that(Text.of(PlexViews.card("A Plex-Only Story")), includes("A story available only in the Plex library.")),
-      Ensure.that(PlexViews.editButton, not(isPresent())),
+      Ensure.that(PlexViews.createButton, isPresent()),
       Ensure.that(PlexViews.markSeenButton, not(isPresent())),
+    );
+  });
+
+  test("creates a collection draft from the exact TMDB match for a Plex movie", async ({ actorCalled, page }) => {
+    await stubPlexMovieAndTmdbDetails(page);
+    const actor = actorCalled("Avery");
+
+    await actor.attemptsTo(
+      OpensPlexMovieForImport(),
+      Ensure.that(SerenityPage.current().url().href, matches(/\/edit\/new\?title=A%20Plex-Only%20Story&mediaKind=movie&tmdbId=603$/)),
+      Ensure.that(PlexViews.tmdbReviewBackToSearch, isPresent()),
     );
   });
 

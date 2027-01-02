@@ -504,7 +504,7 @@ function UpsertVideoFormContent({
     }
   };
 
-  const loadTmdbDetails = async (mediaKind: TmdbMediaKind, id: number) => {
+  const loadTmdbDetails = async (mediaKind: TmdbMediaKind, id: number): Promise<boolean> => {
     setTmdbLoadingDetails(true);
     setTmdbError(null);
 
@@ -520,11 +520,15 @@ function UpsertVideoFormContent({
       if (!response.ok) {
         throw new Error(`TMDB details failed with status ${response.status}.`);
       }
+      if (!result || typeof result !== "object" || !("id" in result) || !("title" in result)) {
+        throw new Error("TMDB returned no usable match.");
+      }
 
       setTmdbSelectedMovie(result);
       setTmdbSelectedBackdropUrl(result.backdropUrl ?? result.backdropCandidates?.[0]?.url ?? null);
       setTmdbManualGenreOverrides({});
       setTmdbGenrePickerTmdbGenre(null);
+      return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "TMDB details failed.";
       setTmdbError(message);
@@ -533,6 +537,7 @@ function UpsertVideoFormContent({
         description: message,
         severity: "danger",
       });
+      return false;
     } finally {
       setTmdbLoadingDetails(false);
     }
@@ -541,6 +546,54 @@ function UpsertVideoFormContent({
   const handleTmdbSelect = async (movie: TmdbSearchMovieResult) => {
     await loadTmdbDetails(movie.mediaKind, movie.id);
   };
+
+  useEffect(() => {
+    if (values.id || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const title = params.get("title")?.trim() ?? "";
+    const mediaKind = params.get("mediaKind") === "tv" ? "tv" : "movie";
+    const rawId = params.get("tmdbId");
+    const tmdbId = rawId && /^\d+$/.test(rawId) && Number(rawId) > 0 ? Number(rawId) : null;
+    if (!title && !tmdbId) return;
+
+    setTmdbQuery(title);
+    setTmdbMediaKind(mediaKind);
+    setTmdbPanelOpen(true);
+    let cancelled = false;
+    const searchByTitle = async () => {
+      if (!title) {
+        setTmdbHasSearched(true);
+        setTmdbResults([]);
+        setTmdbError("Enter a title to search TMDB.");
+        return;
+      }
+      setTmdbSearching(true);
+      setTmdbError(null);
+      try {
+        const results = await searchTmdbMovies({ query: title, mediaKind });
+        if (!cancelled) {
+          setTmdbResults(results);
+          setTmdbHasSearched(true);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setTmdbError(error instanceof Error ? error.message : "TMDB search failed.");
+          setTmdbHasSearched(true);
+        }
+      } finally {
+        if (!cancelled) setTmdbSearching(false);
+      }
+    };
+
+    if (tmdbId) {
+      void loadTmdbDetails(mediaKind, tmdbId).then((loaded) => {
+        if (!loaded && !cancelled) void searchByTitle();
+      });
+    } else {
+      void searchByTitle();
+    }
+    return () => { cancelled = true; };
+  }, [values.id]);
 
   const handleTmdbPanelToggle = () => {
     const nextOpen = !tmdbPanelOpen;

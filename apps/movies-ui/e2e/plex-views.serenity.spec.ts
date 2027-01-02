@@ -211,7 +211,7 @@ test.describe("Plex-backed movie views", () => {
       Wait.until(PlexViews.movieTitle, isVisible()),
       Ensure.that(Text.of(PlexViews.movieTitle), includes("A Plex-Only Story")),
       Ensure.that(Text.of(PlexViews.card("A Plex-Only Story")), includes("A story available only in the Plex library.")),
-      Ensure.that(PlexViews.editButton, not(isPresent())),
+      Ensure.that(PlexViews.createButton, isPresent()),
       Ensure.that(PlexViews.markSeenButton, not(isPresent())),
     );
   });

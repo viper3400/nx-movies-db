@@ -2,6 +2,7 @@
 export * from "./current-user";
 export * from "./genres";
 export * from "./genre-management";
+export * from "./global-settings";
 export * from "./media-types";
 export * from "./owners";
 export * from "./seen-dates";

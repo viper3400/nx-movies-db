@@ -76,11 +76,22 @@ verify_preserved_data() {
   fi
 }
 
+verify_global_settings() {
+  local database="$1"
+  local actual
+  actual="$(mysql -N -B -e "SELECT value FROM \`${database}\`.movies_global_settings WHERE \`key\` = 'plexIndexRefreshMinutes'")"
+  if [[ "$actual" != "5" ]]; then
+    echo "Expected a five-minute Plex index refresh default in ${database}, found '${actual}'." >&2
+    exit 1
+  fi
+}
+
 echo "Testing a fresh database against all ${#migrations[@]} migrations..."
 create_database migration_test_fresh
 DATABASE_URL="mysql://root:${MYSQL_ROOT_PASSWORD}@127.0.0.1:${MYSQL_PORT}/migration_test_fresh" \
   npx prisma migrate deploy --config libs/movies-prisma-lib/prisma.config.ts
 verify_migrations migration_test_fresh "${#migrations[@]}"
+verify_global_settings migration_test_fresh
 mysql_import migration_test_fresh < seed/videodb-data.sql
 seeded_rows="$(mysql -N -B -e "SELECT COUNT(*) FROM migration_test_fresh.videodb_videodata")"
 if [[ "$seeded_rows" -le 0 ]]; then
@@ -125,5 +136,6 @@ EOF
       npx prisma migrate deploy --config libs/movies-prisma-lib/prisma.config.ts
     verify_migrations "$database" "${#migrations[@]}"
     verify_preserved_data "$database"
+    verify_global_settings "$database"
   done
 fi

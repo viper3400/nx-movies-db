@@ -56,6 +56,11 @@ model movies_user_search_preferences {
   filters  String @db.Text
 }
 
+model movies_global_settings {
+  key   String @id @db.VarChar(100)
+  value Json
+}
+
 model movies_provider_genre_mappings {
   id          Int            @id @default(autoincrement())
   provider    String         @db.VarChar(50)

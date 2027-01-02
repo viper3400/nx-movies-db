@@ -1,4 +1,12 @@
-import { matchPlexItem, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+import { getPlexIndexRefreshStatus, matchPlexItem, refreshPlexIndexNow, resolvePlexMatches, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+
+const originalFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch");
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  if (originalFetch) Object.defineProperty(globalThis, "fetch", originalFetch);
+  else Reflect.deleteProperty(globalThis, "fetch");
+});
 
 describe("server-side Plex matching", () => {
   it("matches a movie by TMDB ID", () => {
@@ -101,6 +109,100 @@ describe("server-side Plex matching", () => {
       expect.stringContaining("/library/sections/42/all"),
     ]));
     expect(match).toMatchObject({ matched: true, nameOnly: false, ratingKey: "42019" });
-    jest.restoreAllMocks();
+  });
+
+  it("applies a changed refresh interval to an already-warm index", async () => {
+    const base = "http://plex-refresh.example";
+    const graphqlUrl = "http://settings.example/graphql";
+    jest.replaceProperty(process, "env", {
+      ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token", GRAPHQL_URL: graphqlUrl, JWT_SECRET: "test-secret",
+    });
+    const time = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(time);
+    let minutes = 5;
+    const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === graphqlUrl) return { ok: true, json: async () => ({ data: { plexIndexRefreshMinutes: minutes } }) };
+      return { ok: true, json: async () => ({ MediaContainer: { Directory: [] } }) };
+    });
+    Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: fetchMock });
+    const sectionRequests = () => fetchMock.mock.calls.filter(([input]) => String(input) === `${base}/library/sections`).length;
+    const flushBackgroundRequests = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const candidates = [{ title: "A movie" }];
+    await resolvePlexMatchesWhenReady(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(1);
+
+    now.mockReturnValue(time + 60_000);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(1);
+
+    minutes = 1;
+    now.mockReturnValue(time + 90_000);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(2);
+
+    now.mockReturnValue(time + 149_999);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(2);
+
+    now.mockReturnValue(time + 150_000);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(3);
+  });
+
+  it("allows a manual Plex index refresh immediately after a failed refresh", async () => {
+    const base = "http://plex-manual-refresh.example";
+    jest.replaceProperty(process, "env", { ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token" });
+    const fetchMock = jest.fn()
+      .mockRejectedValueOnce(new Error("Plex is temporarily unavailable"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ MediaContainer: { Directory: [] } }),
+      } as Response);
+    Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: fetchMock });
+
+    await expect(refreshPlexIndexNow()).resolves.toBe(false);
+    await expect(refreshPlexIndexNow()).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(`${base}/library/sections`);
+  });
+
+  it("blocks a manual refresh while a timer refresh is running", async () => {
+    const base = `http://plex-timer-lock-${Date.now()}.example`;
+    const graphqlUrl = `http://settings-${Date.now()}.example/graphql`;
+    jest.replaceProperty(process, "env", {
+      ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token", GRAPHQL_URL: graphqlUrl, JWT_SECRET: "test-secret",
+    });
+    const time = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(time);
+    let sectionsCalls = 0;
+    let finishTimerRefresh: ((response: Response) => void) | undefined;
+    const fetchMock = jest.fn((input: RequestInfo | URL) => {
+      if (String(input) === graphqlUrl) {
+        return Promise.resolve({ ok: true, json: async () => ({ data: { plexIndexRefreshMinutes: 1 } }) } as Response);
+      }
+      if (String(input) === `${base}/library/sections`) {
+        sectionsCalls += 1;
+        if (sectionsCalls === 2) {
+          return new Promise<Response>((resolve) => { finishTimerRefresh = resolve; });
+        }
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ MediaContainer: { Directory: [] } }) } as Response);
+    });
+    Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: fetchMock });
+
+    await resolvePlexMatchesWhenReady([{ title: "Timer lock fixture" }]);
+    now.mockReturnValue(time + 60_000);
+    resolvePlexMatches([{ title: "Timer lock fixture" }]);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(getPlexIndexRefreshStatus()).toMatchObject({ state: "refreshing", trigger: "timer" });
+    await expect(refreshPlexIndexNow()).resolves.toBe(false);
+    expect(sectionsCalls).toBe(2);
+    finishTimerRefresh?.({ ok: true, json: async () => ({ MediaContainer: { Directory: [] } }) } as Response);
   });
 });

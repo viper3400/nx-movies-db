@@ -119,7 +119,32 @@
     "title": "Administration",
     "sidebar_label": "Administrationsbereiche",
     "users": "Benutzer",
-    "genres": "Genres"
+    "genres": "Genres",
+    "global_settings": "Globale Einstellungen"
+  },
+  "global_settings": {
+    "plex_refresh_minutes": "Aktualisierungsintervall für den Plex-Index (Minuten)",
+    "plex_refresh_description": "Legt fest, wie oft der Plex-Bibliotheksindex für den Abgleich aktualisiert wird. Gib eine ganze Zahl zwischen 1 und {{max}} ein.",
+    "save": "Einstellungen speichern",
+    "saving": "Einstellungen werden gespeichert…",
+    "saved": "Einstellungen gespeichert.",
+    "refresh_now": "Plex-Index jetzt aktualisieren",
+    "refreshing": "Plex-Index wird aktualisiert…",
+    "refreshed": "Plex-Index aktualisiert.",
+    "refresh_busy": "Eine geplante Plex-Index-Aktualisierung läuft bereits. Bitte versuche es danach erneut.",
+    "refresh_error": "Plex-Index konnte nicht aktualisiert werden. Prüfe die Plex-Verbindung und versuche es erneut.",
+    "refresh_state": "Aktualisierungsstatus",
+    "refresh_state_loading": "Wird geladen …",
+    "refresh_state_idle": "Inaktiv",
+    "refresh_state_refreshing": "Wird aktualisiert",
+    "refresh_state_unavailable": "Nicht verfügbar",
+    "last_refresh": "Letzte Aktualisierung",
+    "next_refresh": "Nächste Aktualisierung",
+    "seconds": "Sekunden",
+    "never": "Noch nie",
+    "not_scheduled": "Nicht geplant",
+    "load_error": "Die globalen Einstellungen konnten nicht geladen werden.",
+    "save_error": "Die globalen Einstellungen konnten nicht gespeichert werden."
   },
   "result_status_indicator": {
     "no_results": "Keine Ergebnisse gefunden.",

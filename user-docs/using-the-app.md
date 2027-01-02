@@ -113,6 +113,24 @@ without a mapping are left available for you to choose manually in the metadata
 review panel. That manual choice applies only to the current import or refresh;
 it does not create or change a mapping.
 
+## Global settings (administrators)
+
+The **Global settings** section of **Administration** controls the Plex index
+refresh used for matching collection entries with the Plex library. Set the
+refresh interval in whole minutes from **1 to 1,440** (the default is **5
+minutes**) and save it to apply the setting.
+
+The app starts a Plex index refresh shortly after the UI server starts and then
+refreshes at the configured interval. If an automatic refresh fails, the next
+automatic attempt waits for that interval; an administrator can also choose
+**Refresh Plex index now** to retry immediately. A manual refresh is unavailable
+while an automatic refresh is already running.
+
+The panel shows whether a refresh is in progress, the time and duration of the
+last successful refresh, and when the next refresh is planned. If Plex is not
+configured or no refresh has succeeded yet, the corresponding fields show that
+state instead.
+
 The Administration menu item is shown only to administrators. Opening
 `/administration` directly does not grant access; non-admin users receive an
 access-denied message. The old `/users` route has been removed.

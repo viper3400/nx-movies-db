@@ -27,7 +27,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.8">
+      <meta name="generator" content="zensical-0.1.9">
     
     
       
@@ -442,6 +442,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#global-settings-administrators" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global settings (administrators)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#first-time-setup" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -758,6 +769,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#global-settings-administrators" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global settings (administrators)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#first-time-setup" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -875,6 +897,20 @@ select the corresponding local genres for the matching media type. TMDB genres
 without a mapping are left available for you to choose manually in the metadata
 review panel. That manual choice applies only to the current import or refresh;
 it does not create or change a mapping.</p>
+<h2 id="global-settings-administrators">Global settings (administrators)<a class="headerlink" href="#global-settings-administrators" title="Permanent link">&para;</a></h2>
+<p>The <strong>Global settings</strong> section of <strong>Administration</strong> controls the Plex index
+refresh used for matching collection entries with the Plex library. Set the
+refresh interval in whole minutes from <strong>1 to 1,440</strong> (the default is <strong>5
+minutes</strong>) and save it to apply the setting.</p>
+<p>The app starts a Plex index refresh shortly after the UI server starts and then
+refreshes at the configured interval. If an automatic refresh fails, the next
+automatic attempt waits for that interval; an administrator can also choose
+<strong>Refresh Plex index now</strong> to retry immediately. A manual refresh is unavailable
+while an automatic refresh is already running.</p>
+<p>The panel shows whether a refresh is in progress, the time and duration of the
+last successful refresh, and when the next refresh is planned. If Plex is not
+configured or no refresh has succeeded yet, the corresponding fields show that
+state instead.</p>
 <p>The Administration menu item is shown only to administrators. Opening
 <code>/administration</code> directly does not grant access; non-admin users receive an
 access-denied message. The old <code>/users</code> route has been removed.</p>
@@ -947,7 +983,7 @@ validated as a supported installation path.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.sections","navigation.top","search.highlight","search.suggest"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"provider":"mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      <script src="../assets/javascripts/bundle.7ed7bb52.min.js"></script>
       
       
     

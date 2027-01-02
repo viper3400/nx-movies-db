@@ -1,4 +1,4 @@
-import { matchPlexItem, refreshPlexIndexNow, resolvePlexMatches, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+import { getPlexIndexRefreshStatus, matchPlexItem, refreshPlexIndexNow, resolvePlexMatches, resolvePlexMatchesWhenReady } from "./plex-matching.server";
 
 const originalFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch");
 
@@ -169,5 +169,40 @@ describe("server-side Plex matching", () => {
     await expect(refreshPlexIndexNow()).resolves.toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[1]?.[0])).toBe(`${base}/library/sections`);
+  });
+
+  it("blocks a manual refresh while a timer refresh is running", async () => {
+    const base = `http://plex-timer-lock-${Date.now()}.example`;
+    const graphqlUrl = `http://settings-${Date.now()}.example/graphql`;
+    jest.replaceProperty(process, "env", {
+      ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token", GRAPHQL_URL: graphqlUrl, JWT_SECRET: "test-secret",
+    });
+    const time = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(time);
+    let sectionsCalls = 0;
+    let finishTimerRefresh: ((response: Response) => void) | undefined;
+    const fetchMock = jest.fn((input: RequestInfo | URL) => {
+      if (String(input) === graphqlUrl) {
+        return Promise.resolve({ ok: true, json: async () => ({ data: { plexIndexRefreshMinutes: 1 } }) } as Response);
+      }
+      if (String(input) === `${base}/library/sections`) {
+        sectionsCalls += 1;
+        if (sectionsCalls === 2) {
+          return new Promise<Response>((resolve) => { finishTimerRefresh = resolve; });
+        }
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ MediaContainer: { Directory: [] } }) } as Response);
+    });
+    Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: fetchMock });
+
+    await resolvePlexMatchesWhenReady([{ title: "Timer lock fixture" }]);
+    now.mockReturnValue(time + 60_000);
+    resolvePlexMatches([{ title: "Timer lock fixture" }]);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(getPlexIndexRefreshStatus()).toMatchObject({ state: "refreshing", trigger: "timer" });
+    await expect(refreshPlexIndexNow()).resolves.toBe(false);
+    expect(sectionsCalls).toBe(2);
+    finishTimerRefresh?.({ ok: true, json: async () => ({ MediaContainer: { Directory: [] } }) } as Response);
   });
 });

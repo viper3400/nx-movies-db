@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { isPlexIndexRefreshMinutes, MAX_PLEX_INDEX_REFRESH_MINUTES } from "@nx-movies-db/shared-types";
-import { getPlexRefreshSetting, refreshPlexIndex, updatePlexRefreshSetting } from "../services/actions/globalSettings";
+import { getPlexIndexStatus, getPlexRefreshSetting, refreshPlexIndex, updatePlexRefreshSetting } from "../services/actions/globalSettings";
 
 export function GlobalSettingsPanel() {
   const { t } = useTranslation();
@@ -11,10 +11,23 @@ export function GlobalSettingsPanel() {
   const [value, setValue] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [message, setMessage] = useState<"load_error" | "save_error" | "saved" | "refreshing" | "refreshed" | "refresh_error">();
+  const [refreshStatus, setRefreshStatus] = useState<{
+    state: "idle" | "refreshing" | "unavailable";
+    lastRefreshAt?: number;
+    lastRefreshDurationMs?: number;
+    nextRefreshAt?: number;
+  }>();
+  const [message, setMessage] = useState<"load_error" | "save_error" | "saved" | "refresh_error">();
 
   useEffect(() => {
     let active = true;
+    const loadStatus = () => {
+      void getPlexIndexStatus().then((result) => {
+        if (active && result.ok) setRefreshStatus(result);
+      }).catch(() => undefined);
+    };
+    loadStatus();
+    const statusInterval = window.setInterval(loadStatus, 5_000);
     void getPlexRefreshSetting().then((result) => {
       if (!active) return;
       if (!result.ok) {
@@ -26,7 +39,10 @@ export function GlobalSettingsPanel() {
     }).catch(() => {
       if (active) setMessage("load_error");
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearInterval(statusInterval);
+    };
   }, []);
 
   const minutes = Number(value);
@@ -54,12 +70,16 @@ export function GlobalSettingsPanel() {
   }
 
   async function refreshNow() {
-    if (isRefreshing || isSaving) return;
+    if (isRefreshing || isSaving || refreshStatus?.state === "refreshing") return;
     setIsRefreshing(true);
-    setMessage("refreshing");
+    setRefreshStatus((current) => ({ ...current, state: "refreshing" }));
     try {
       const result = await refreshPlexIndex();
-      setMessage(result.ok ? "refreshed" : "refresh_error");
+      if (!result.ok && result.error !== "busy") {
+        setMessage("refresh_error");
+      }
+      const status = await getPlexIndexStatus();
+      if (status.ok) setRefreshStatus(status);
     } catch {
       setMessage("refresh_error");
     } finally {
@@ -106,17 +126,39 @@ export function GlobalSettingsPanel() {
         </form>
         <button
           className="min-h-10 rounded-lg border border-border px-4 disabled:opacity-50"
-          disabled={savedMinutes === undefined || isSaving || isRefreshing}
+          disabled={savedMinutes === undefined || isSaving || isRefreshing || refreshStatus?.state === "refreshing"}
           onClick={refreshNow}
           type="button"
           data-testid="global-settings-plex-refresh"
         >
-          {t(isRefreshing ? "global_settings.refreshing" : "global_settings.refresh_now")}
+          {t(isRefreshing || refreshStatus?.state === "refreshing" ? "global_settings.refreshing" : "global_settings.refresh_now")}
         </button>
+        <dl className="grid gap-1 text-sm" data-testid="global-settings-plex-status">
+          <div>
+            <dt className="inline font-medium">{t("global_settings.refresh_state")}: </dt>
+            <dd className="inline" data-testid="global-settings-refresh-state">
+              {t(`global_settings.refresh_state_${refreshStatus?.state ?? "loading"}`)}
+            </dd>
+          </div>
+          <div>
+            <dt className="inline font-medium">{t("global_settings.last_refresh")}: </dt>
+            <dd className="inline" data-testid="global-settings-last-refresh">
+              {refreshStatus?.lastRefreshAt ? new Date(refreshStatus.lastRefreshAt).toLocaleString() : t("global_settings.never")}
+              {refreshStatus?.lastRefreshDurationMs !== undefined
+                && ` (${(refreshStatus.lastRefreshDurationMs / 1000).toFixed(1)} ${t("global_settings.seconds")})`}
+            </dd>
+          </div>
+          <div>
+            <dt className="inline font-medium">{t("global_settings.next_refresh")}: </dt>
+            <dd className="inline" data-testid="global-settings-next-refresh">
+              {refreshStatus?.nextRefreshAt ? new Date(refreshStatus.nextRefreshAt).toLocaleString() : t("global_settings.not_scheduled")}
+            </dd>
+          </div>
+        </dl>
         {savedMinutes === undefined && !message && <p role="status">{t("common.loading")}</p>}
         {message && (
           <p
-            role={["saved", "refreshing", "refreshed"].includes(message) ? "status" : "alert"}
+            role={message === "saved" ? "status" : "alert"}
             data-testid="global-settings-message"
             data-state={message}
           >

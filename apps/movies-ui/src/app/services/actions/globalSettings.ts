@@ -3,7 +3,8 @@
 import { isPlexIndexRefreshMinutes } from "@nx-movies-db/shared-types";
 import { signApiToken } from "../../../lib/graphql-auth";
 import { requestPlexRefreshSetting } from "../../../lib/plex-refresh-setting.server";
-import { refreshPlexIndexNow } from "../../../lib/plex-matching.server";
+import { getPlexIndexRefreshStatus, refreshPlexIndexNow } from "../../../lib/plex-matching.server";
+import { getCachedPlexRefreshMinutes } from "../../../lib/plex-refresh-setting.server";
 import { getAllowedSession } from "./getAllowedSession";
 
 async function requestAsAdministrator(minutes?: number) {
@@ -39,6 +40,9 @@ export async function refreshPlexIndex() {
   if (!process.env.PLEX_URL?.trim() || !process.env.PLEX_TOKEN?.trim()) {
     return { ok: false as const, error: "unavailable" as const };
   }
+  if (getPlexIndexRefreshStatus().trigger === "timer") {
+    return { ok: false as const, error: "busy" as const };
+  }
   try {
     if (!await refreshPlexIndexNow()) {
       return { ok: false as const, error: "unavailable" as const };
@@ -47,4 +51,19 @@ export async function refreshPlexIndex() {
   } catch {
     return { ok: false as const, error: "unavailable" as const };
   }
+}
+
+export async function getPlexIndexStatus() {
+  const session = await getAllowedSession();
+  if (!session?.eMail || session.permissions !== 15) return { ok: false as const };
+  const minutes = await getCachedPlexRefreshMinutes();
+  const status = getPlexIndexRefreshStatus();
+  return {
+    ok: true as const,
+    ...status,
+    nextRefreshAt: status.nextRefreshAt
+      ?? (status.state === "idle" && status.lastRefreshAt !== undefined
+        ? status.lastRefreshAt + minutes * 60_000
+        : undefined),
+  };
 }

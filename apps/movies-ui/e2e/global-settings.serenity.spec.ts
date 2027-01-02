@@ -15,6 +15,10 @@ const GlobalSettings = {
     .describedAs("refresh Plex index now"),
   message: PageElement.located(By.css("[data-testid='global-settings-message']"))
     .describedAs("global settings feedback"),
+  refreshState: PageElement.located(By.css("[data-testid='global-settings-refresh-state']"))
+    .describedAs("Plex index refresh state"),
+  lastRefresh: PageElement.located(By.css("[data-testid='global-settings-last-refresh']"))
+    .describedAs("last Plex index refresh"),
 };
 
 const RefreshInterval = Value.of(GlobalSettings.interval);
@@ -58,7 +62,9 @@ const SetPlexRefreshInterval = (minutes: Answerable<string>) => Task.where("#act
 
 const RefreshPlexIndexNow = () => Task.where("#actor refreshes the Plex index immediately",
   Click.on(GlobalSettings.refresh),
-  Wait.upTo(Duration.ofSeconds(15)).until(Attribute.called("data-state").of(GlobalSettings.message), equals("refreshed")),
+  Wait.upTo(Duration.ofSeconds(15)).until(GlobalSettings.refreshState, isVisible()),
+  Wait.upTo(Duration.ofSeconds(15)).until(GlobalSettings.lastRefresh, isVisible()),
+  Ensure.that(Value.of(GlobalSettings.lastRefresh), not(equals("Never"))),
 );
 
 const RestoreOriginalRefreshInterval = () => Task.where("#actor restores the original Plex refresh interval",

@@ -1,3 +1,5 @@
+import { getCachedPlexRefreshMinutes } from "./plex-refresh-setting.server";
+
 export type PlexDatabaseCandidate = {
   id?: string;
   title?: string | null;
@@ -24,9 +26,8 @@ type PlexIndex = {
   folder: Map<string, LibraryEntry>;
   title: Map<string, LibraryEntry>;
 };
-type CachedIndex = { index: PlexIndex; expiresAt: number };
+type CachedIndex = { index: PlexIndex; refreshedAt: number };
 
-const INDEX_TTL_MS = 5 * 60_000;
 const REFRESH_RETRY_MS = 30_000;
 const cache = new Map<string, CachedIndex>();
 const pending = new Map<string, Promise<PlexIndex | undefined>>();
@@ -223,7 +224,7 @@ async function fetchLibraryIndex(key: string, base: string, token: string): Prom
     }
   }
   const index = createIndex(allItems);
-  cache.set(key, { index, expiresAt: Date.now() + INDEX_TTL_MS });
+  cache.set(key, { index, refreshedAt: Date.now() });
   retryAfter.delete(key);
   return index;
 }
@@ -248,11 +249,17 @@ function getCachedOrRefreshIndex(): PlexIndex | undefined {
   if (!base || !token) return undefined;
   const key = `${base}|${token}`;
   const cached = cache.get(key);
-  if (!cached || cached.expiresAt <= Date.now()) {
-    void startRefresh(key, base, token);
-  } else if (cached.expiresAt - Date.now() < 60_000) {
+  if (!cached) {
     void startRefresh(key, base, token);
   }
+  // Check the current interval against the last successful refresh so changes
+  // also apply to an already-warm index. Matching can keep using that index.
+  void getCachedPlexRefreshMinutes().then((minutes) => {
+    const current = cache.get(key);
+    if (current && Date.now() - current.refreshedAt >= minutes * 60_000) {
+      void startRefresh(key, base, token);
+    }
+  });
   return cached?.index;
 }
 

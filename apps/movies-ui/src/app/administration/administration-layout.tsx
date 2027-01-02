@@ -6,6 +6,7 @@ import type { ManagedUser } from "../services/actions/userManagement";
 import type { ManagedGenre } from "../services/actions/genreManagement";
 import { UserManagementPanel } from "./user-management-panel";
 import { GenreManagementPanel } from "./genre-management-panel";
+import { GlobalSettingsPanel } from "./global-settings-panel";
 
 export function AdministrationLayout({
   users,
@@ -33,6 +34,11 @@ export function AdministrationLayout({
             id: "genres",
             label: t("administration.genres"),
             content: <GenreManagementPanel genres={genres} />,
+          },
+          {
+            id: "global-settings",
+            label: t("administration.global_settings"),
+            content: <GlobalSettingsPanel />,
           },
         ]}
       />

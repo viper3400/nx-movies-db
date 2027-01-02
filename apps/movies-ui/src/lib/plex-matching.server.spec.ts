@@ -1,4 +1,12 @@
-import { matchPlexItem, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+import { matchPlexItem, resolvePlexMatches, resolvePlexMatchesWhenReady } from "./plex-matching.server";
+
+const originalFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch");
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  if (originalFetch) Object.defineProperty(globalThis, "fetch", originalFetch);
+  else Reflect.deleteProperty(globalThis, "fetch");
+});
 
 describe("server-side Plex matching", () => {
   it("matches a movie by TMDB ID", () => {
@@ -101,6 +109,48 @@ describe("server-side Plex matching", () => {
       expect.stringContaining("/library/sections/42/all"),
     ]));
     expect(match).toMatchObject({ matched: true, nameOnly: false, ratingKey: "42019" });
-    jest.restoreAllMocks();
+  });
+
+  it("applies a changed refresh interval to an already-warm index", async () => {
+    const base = "http://plex-refresh.example";
+    const graphqlUrl = "http://settings.example/graphql";
+    jest.replaceProperty(process, "env", {
+      ...process.env, PLEX_URL: base, PLEX_TOKEN: "test-token", GRAPHQL_URL: graphqlUrl, JWT_SECRET: "test-secret",
+    });
+    const time = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(time);
+    let minutes = 5;
+    const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === graphqlUrl) return { ok: true, json: async () => ({ data: { plexIndexRefreshMinutes: minutes } }) };
+      return { ok: true, json: async () => ({ MediaContainer: { Directory: [] } }) };
+    });
+    Object.defineProperty(globalThis, "fetch", { configurable: true, writable: true, value: fetchMock });
+    const sectionRequests = () => fetchMock.mock.calls.filter(([input]) => String(input) === `${base}/library/sections`).length;
+    const flushBackgroundRequests = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const candidates = [{ title: "A movie" }];
+    await resolvePlexMatchesWhenReady(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(1);
+
+    now.mockReturnValue(time + 60_000);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(1);
+
+    minutes = 1;
+    now.mockReturnValue(time + 90_000);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(2);
+
+    now.mockReturnValue(time + 149_999);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(2);
+
+    now.mockReturnValue(time + 150_000);
+    resolvePlexMatches(candidates);
+    await flushBackgroundRequests();
+    expect(sectionRequests()).toBe(3);
   });
 });
